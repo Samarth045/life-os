@@ -89,3 +89,6 @@ Run `npm test` to validate core logic, local calculations, encryption and backup
 - Batch capture accepts up to 20 lines, shows explicit record kind and values, catches invalid amounts/durations, flags exact repeated entries without prohibiting intentional repeats, and saves only selected records in one transaction. Unknown text is an inbox note. No model is required.
 - My priorities assistant command uses the same record-backed ranking. Existing Qwen and Whisper remain optional local model downloads. No new paid service, external AI endpoint, schema migration or collection of personal records.
 - Existing encryption/backups and separate fictional demo remain compatible. Service worker caches the new version while retaining prior shell and public runtime cache.
+
+### 8.0.1 UI hotfix
+Hidden native file pickers now remain hidden even when the global input style sets display:block. The normal import/camera/receipt/audio action buttons remain unchanged. Critical inline CSS prevents the controls flashing into the layout while CSS loads. A versioned stylesheet and new service-worker cache deliver the fix without touching the database.
