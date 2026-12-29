@@ -1,0 +1,17 @@
+# Keep personal files out of the public source repo.
+*Private-Starter*
+*private-starter*
+*.lifeosbackup
+*.lifeos
+*.backup
+*.csv
+*.xlsx
+*.heic
+*.jpg
+*.jpeg
+.env
+.env.*
+backups/
+private/
+photos/
+node_modules/

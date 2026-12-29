@@ -1,0 +1,7 @@
+const CACHE='life-os-v4.1.0-pages-gzip', SHELL=['./','./index.html','./styles.css?v=4.1','./core.js?v=4.1','./advanced.js?v=4.1','./intelligence.js?v=4.1','./voice.js?v=4.1','./voice-worker.js?v=4.1','./wasm-loader.js','./llm-worker.js?v=4.1','./vault.js?v=4.1','./storage.js?v=4.1','./cpu.js?v=4.1','./cpu-worker.js?v=4.1','./neural-voice.js?v=4.1','./tts-worker.js?v=4.1','./app.js?v=4.1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(x=>x.startsWith('life-os-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+ if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).then(r=>{if(r.ok){const clone=r.clone();caches.open(CACHE).then(c=>c.put('./index.html',clone));}return r;}).catch(()=>caches.match('./index.html')));return;}
+ if(SHELL.some(x=>u.pathname.endsWith(x.split('?')[0].slice(1)))||u.pathname.includes('/vendor/')) e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}return r;})));
+});
