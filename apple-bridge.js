@@ -1,5 +1,5 @@
-import {dayKey,summary,rupees,mins} from './core.js?v=8.0';
-import {lifeSnapshot} from './assistant.js?v=8.0';
+import {dayKey,summary,rupees,mins} from './core.js?v=9.0';
+import {lifeSnapshot} from './assistant.js?v=9.0';
 
 // The URL deliberately never contains the user's prompt, personal data, or a response callback.
 // The Shortcut is user-configured to read the clipboard and use only the on-device model.

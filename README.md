@@ -92,3 +92,9 @@ Run `npm test` to validate core logic, local calculations, encryption and backup
 
 ### 8.0.1 UI hotfix
 Hidden native file pickers now remain hidden even when the global input style sets display:block. The normal import/camera/receipt/audio action buttons remain unchanged. Critical inline CSS prevents the controls flashing into the layout while CSS loads. A versioned stylesheet and new service-worker cache deliver the fix without touching the database.
+
+## Life OS 9.0 — guided personal workspace
+- First-run setup presents actual completion of profile, planning, first record, and independently verified current recovery copy. Guided setup asks for editable optional personal fields and explicit routine selections. It preserves baseline profile fields and skips existing routine titles. It never fabricates completed activities.
+- Life Pulse shows seven days of record coverage across planning, learning, fitness, wellbeing, food/water, personal care, money, and personal life. Plan cells show completed/scheduled, other cells count entries; empty means not logged, not zero activity or failure. Tap a date or row cell to see and open that day's actual records and plan items. Planned meals and cancelled appointments are not counted as activity. Day review and check-in link to existing records, not duplicates.
+- Search has real category and date filters, accurate match counts, all-term matching, recent records, incremental results, and everyday keyword aliases. Photos are metadata-only; the photo payload is never searched. Assistant "search: keyword" returns exact local references, respects finance and wellbeing context scope settings, and never invokes the optional LLM for those search results.
+- The prior local Qwen/Whisper, batch capture, planner, trackers, encryption and recovery are retained. No new paid endpoint or schema migration. File picker visibility fix persists, with a versioned shell and previously cached assets.
