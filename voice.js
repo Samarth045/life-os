@@ -22,8 +22,8 @@ export class PrivateVoice{
   if(!supportsAudioDecode()){this.set('error','Local audio decoding is not supported by this browser. Use typed input.');return}
   if(!globalThis.Worker){this.set('error','This browser cannot start a local speech worker.');return}
   try{
-   this.worker=new Worker(new URL('./voice-worker.js?v=6.0',import.meta.url),{type:'module'});
-   this.worker.onmessage=({data:m})=>{if(m.state==='transcript'){this.set('ready',m.text?'Transcript ready for review':'No speech recognized. Try again.');if(m.text)this.onTranscript(m.text);return}this.set(m.state,m.text,m.progress);};
+   this.worker=new Worker(new URL('./voice-worker.js?v=7.0',import.meta.url),{type:'module'});
+   const worker=this.worker;this.worker.onmessage=({data:m})=>{if(this.worker!==worker)return;if(m.state==='transcript'){this.set('ready',m.text?'Transcript ready for review':'No speech recognized. Try again.');if(m.text)this.onTranscript(m.text);return}this.set(m.state,m.text,m.progress);};
    this.worker.onerror=()=>{this.worker?.terminate();this.worker=null;this.set('error','Could not start the local speech runtime. Typed input remains available.')};
    this.set('loading','Starting speech model…',0);this.worker.postMessage({type:'load',model:kind});
   }catch(e){this.set('error',String(e.message||'Unable to start local speech engine.'))}
@@ -85,7 +85,7 @@ export class PrivateVoice{
   finally{if(ctx)ctx.close().catch(()=>{});this.context=null}
  }
  cleanupCapture(){clearInterval(this.timer);clearTimeout(this.timer);this.timer=null;if(this.native){try{this.native.abort()}catch(_){}this.native=null}if(this.recorder){this.recorder.onstop=null;try{if(this.recorder.state==='recording')this.recorder.stop()}catch(_){}this.recorder=null}this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.chunks=[];this.context?.close().catch(()=>{});this.context=null;}
- cancelCapture(){this.cleanupCapture();if(this.state==='recording'||this.state==='permission')this.set(this.worker||this.localNative?'ready':'idle','Recording cancelled. No audio saved.')}
+ cancelCapture(){this.cleanupCapture();if(this.state==='transcribing'){this.worker?.terminate();this.worker=null;this.set('idle','Transcription cancelled. No audio saved.',0);return}if(this.state==='recording'||this.state==='permission')this.set(this.worker||this.localNative?'ready':'idle','Recording cancelled. No audio saved.')}
  unload(){this.cleanupCapture();this.worker?.terminate();this.worker=null;this.localNative=false;this.set('idle','Voice model not loaded',0)}
  speak(text,voiceURI='',rate=1){
   const synth=globalThis.speechSynthesis,V=globalThis.SpeechSynthesisUtterance,v=chooseLocalVoice(localVoices(synth),voiceURI);

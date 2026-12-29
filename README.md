@@ -73,3 +73,12 @@ No Apple API key, Mac or cloud LLM is required. An optional, user-configured iPh
 - Native iOS APIs, Face ID, ongoing HealthKit access and spontaneous background voice are outside the PWA's privileges. Action Button and Apple Intelligence require the user's Shortcut configuration. No recurring paid API or backend.
 
 Run `npm test` to validate core logic, local calculations, encryption and backup compatibility.
+
+## Life OS 7.0 — streamlined command center
+- Compact daily dashboard includes scheduled tasks, routines, appointments, recorded activity, quick capture and next actions. Completion percentages are plan completion only, not personal or medical scores.
+- Universal search works across local record titles, notes, handbook contents and actions with ranked matching; it never indexes photo pixels. Common commands create reviewable drafts. Deep links such as `#studio/finance` open modules directly.
+- Monthly transactions have a type/text filter and incremental rendering; search indices are cached per record revision. AI retrieval includes relevant planner and learning records and labels model explanations separately from verified facts.
+- Receipt scanning resizes high-resolution images locally, supports cancellation and timeout, and still requires manual confirmation. The demo offers a synthetic receipt for OCR tests.
+- Offline app code is versioned separately from stable public vendor assets; upgrades preserve previously cached runtime assets, plus the immediately previous shell, when possible. Browser eviction can still occur.
+- The optional demo at `?demo=1#today` is a separate IndexedDB database seeded with fictional records. It never reads or modifies the actual private workspace. Do not import real private data into the demo. Exit it to return to your workspace.
+- System check reports actual browser capabilities and cached assets. Model, sensor, and native iOS features are conditional on browser support. No paid backend, no new external account.
