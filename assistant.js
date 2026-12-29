@@ -1,6 +1,6 @@
-import {dayKey,shiftDay,validDate,uid,rupees} from './core.js?v=5.0';
+import {dayKey,shiftDay,validDate,uid,rupees} from './core.js?v=6.0';
 export const LIFE_MODEL='Qwen2.5-1.5B-Instruct-q4f32_1-MLC';
-export const ROUTES=['today','plan','insights','learn','health','money','care','ai','life','vault','more'];
+export const ROUTES=['today','plan','insights','learn','health','money','care','ai','life','studio','vault','more'];
 export function routeIntent(q){return /\b(analy[sz]e|analysis|review|trends?|compare|progress|audit|briefing)\b/i.test(q)?'analysis':/\b(explain|handbook|what is|how does|define)\b/i.test(q)?'knowledge':'assistant'}
 const latest=(a)=>[...(a||[])].sort((x,y)=>String(y.date).localeCompare(String(x.date)));
 const present=x=>Number.isFinite(x);
