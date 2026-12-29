@@ -1,5 +1,5 @@
-const SHELL_CACHE='life-os-v7.0.0-pages',PREVIOUS_SHELL='life-os-v6.0.0-pages',ASSET_CACHE='life-os-public-assets-v1';
-const SHELL=['./','./index.html','./styles.css?v=7.0','./core.js?v=7.0','./advanced.js?v=7.0','./intelligence.js?v=7.0','./voice.js?v=7.0','./voice-worker.js?v=7.0','./wasm-loader.js','./llm-worker.js?v=7.0','./vault.js?v=7.0','./storage.js?v=7.0','./cpu.js?v=7.0','./cpu-worker.js?v=7.0','./neural-voice.js?v=7.0','./tts-worker.js?v=7.0','./app.js?v=7.0','./assistant.js?v=7.0','./apple-bridge.js?v=7.0','./life-intelligence.js?v=7.0','./device-lock.js?v=7.0','./receipt.js?v=7.0','./experience.js?v=7.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const SHELL_CACHE='life-os-v8.0.0-pages',PREVIOUS_SHELL='life-os-v7.0.0-pages',ASSET_CACHE='life-os-public-assets-v1';
+const SHELL=['./','./index.html','./styles.css?v=8.0','./core.js?v=8.0','./advanced.js?v=8.0','./intelligence.js?v=8.0','./voice.js?v=8.0','./voice-worker.js?v=8.0','./wasm-loader.js','./llm-worker.js?v=8.0','./vault.js?v=8.0','./storage.js?v=8.0','./cpu.js?v=8.0','./cpu-worker.js?v=8.0','./neural-voice.js?v=8.0','./tts-worker.js?v=8.0','./app.js?v=8.0','./assistant.js?v=8.0','./apple-bridge.js?v=8.0','./life-intelligence.js?v=8.0','./device-lock.js?v=8.0','./receipt.js?v=8.0','./experience.js?v=8.0','./autopilot.js?v=8.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const scope=new URL(self.registration.scope),isVendor=u=>u.origin===scope.origin&&u.pathname.startsWith(scope.pathname+'vendor/');
 const shellPaths=new Set(SHELL.map(x=>new URL(x,scope).pathname));
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
@@ -21,7 +21,7 @@ async function shellAsset(req,event){const current=await caches.open(SHELL_CACHE
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  if(e.request.mode==='navigate'){
-  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=7.0'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
+  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=8.0'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
  }
  if(isVendor(u)){e.respondWith(cachePublic(e.request,e));return}
  if(shellPaths.has(u.pathname)){e.respondWith(shellAsset(e.request,e))}

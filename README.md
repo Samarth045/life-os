@@ -82,3 +82,10 @@ Run `npm test` to validate core logic, local calculations, encryption and backup
 - Offline app code is versioned separately from stable public vendor assets; upgrades preserve previously cached runtime assets, plus the immediately previous shell, when possible. Browser eviction can still occur.
 - The optional demo at `?demo=1#today` is a separate IndexedDB database seeded with fictional records. It never reads or modifies the actual private workspace. Do not import real private data into the demo. Exit it to return to your workspace.
 - System check reports actual browser capabilities and cached assets. Model, sensor, and native iOS features are conditional on browser support. No paid backend, no new external account.
+
+## Life OS 8.0 — personal operations
+- Priority radar ranks existing overdue tasks, due obligations, upcoming deadlines, high-priority tasks, due flashcards, inbox entries and routines. It uses explicit deterministic local rules, not medical, financial or personality scores.
+- Smart time planner fits existing unfinished tasks into a user-specified time window, with configurable buffers, no overlap with known timed commitments, explicit 60-minute appointment / 15-minute routine estimates and warnings about untimed commitments. Overdue moves are opt-in. Unfitting tasks stay unchanged. The selected schedule is recomputed and checked against the local revision before a single reviewed transaction.
+- Batch capture accepts up to 20 lines, shows explicit record kind and values, catches invalid amounts/durations, flags exact repeated entries without prohibiting intentional repeats, and saves only selected records in one transaction. Unknown text is an inbox note. No model is required.
+- My priorities assistant command uses the same record-backed ranking. Existing Qwen and Whisper remain optional local model downloads. No new paid service, external AI endpoint, schema migration or collection of personal records.
+- Existing encryption/backups and separate fictional demo remain compatible. Service worker caches the new version while retaining prior shell and public runtime cache.
