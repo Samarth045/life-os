@@ -50,3 +50,10 @@ The existing app database is migrated automatically from v1, v2 or v3 on the sam
 - Learning: rolling study-target progress and searchable local handbook excerpts. AI conversation history (up to 60 messages) is saved locally and can be cleared.
 - Fitness: optional main exercise, sets, reps and load; two-image progress comparison and photo labels.
 - Data: CSV exports for individual trackers (plaintext; keep private). Existing encrypted backups remain supported.
+
+## Life OS 5
+The public host delivers app code only. The existing version-4 data schema is extended additively; existing workspace data, encryption, and backups remain compatible with this release (older releases may not retain the new fields). New Life Hub records cover device summaries, bike expenses and service, capture inbox, and explicitly saved assistant memories. No automatic sensor, location, microphone or finance monitoring.
+
+One selected optional language model is Qwen2.5-1.5B-Instruct-q4f32_1-MLC via WebLLM. It is pretrained; personal adaptation uses local record retrieval and user-approved memory, not fine-tuning. First use downloads model assets; WebGPU and sufficient browser memory are required. Core analytics work without the model. Whisper multilingual recognition runs on-device after the initial download; local system voices provide reply playback where available. No remote inference or API keys.
+
+On iPhone, install as a Home Screen web app. Camera capture, share-sheet calendar file export, and deep links for manually configured Shortcuts are supported when available. Apple Health daily summaries can be imported via a user-created Shortcut or JSON file containing `{"format":"life-os-device-v1","days":[{"date":"YYYY-MM-DD","steps":5000,"distanceKm":3.2,"activeMinutes":25,"sleepHours":7}]}` (example only). Missing values are not treated as zero; repeated dates are skipped. Native HealthKit, Apple Intelligence/Siri intents, live background tracking, and Face ID integration are not provided by GitHub Pages. Keep separate encrypted backups in Files/iCloud Drive or Windows storage; cross-device synchronization is not automatic.

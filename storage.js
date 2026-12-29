@@ -1,4 +1,4 @@
-import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=4.1';
+import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=5.0';
 export function openWorkspace(){
  return new Promise((resolve,reject)=>{const r=indexedDB.open('life-os-private',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('state'))r.result.createObjectStore('state')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Close other Life OS windows and reopen the app.'))});
 }
