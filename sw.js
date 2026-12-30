@@ -1,5 +1,5 @@
-const SHELL_CACHE='life-os-v12.0.0-pages',PREVIOUS_SHELL='life-os-v11.0.0-pages',ASSET_CACHE='life-os-public-assets-v1';
-const SHELL=['./','./index.html','./styles.css?v=12.0','./core.js?v=12.0','./advanced.js?v=12.0','./intelligence.js?v=12.0','./voice.js?v=12.0','./voice-worker.js?v=12.0','./wasm-loader.js','./llm-worker.js?v=12.0','./vault.js?v=12.0','./storage.js?v=12.0','./cpu.js?v=12.0','./cpu-worker.js?v=12.0','./neural-voice.js?v=12.0','./tts-worker.js?v=12.0','./app.js?v=12.0','./assistant.js?v=12.0','./apple-bridge.js?v=12.0','./life-intelligence.js?v=12.0','./device-lock.js?v=12.0','./receipt.js?v=12.0','./experience.js?v=12.0','./autopilot.js?v=12.0','./workspace.js?v=12.0','./analytics.js?v=12.0','./reminders.js?v=12.0','./payments.js?v=12.0','./copilot.js?v=12.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const SHELL_CACHE='life-os-v13.0.0-pages',PREVIOUS_SHELL='life-os-v12.0.0-pages',ASSET_CACHE='life-os-public-assets-v1';
+const SHELL=['./','./index.html','./styles.css?v=13.0','./core.js?v=13.0','./advanced.js?v=13.0','./intelligence.js?v=13.0','./voice.js?v=13.0','./voice-worker.js?v=13.0','./wasm-loader.js','./llm-worker.js?v=13.0','./vault.js?v=13.0','./storage.js?v=13.0','./cpu.js?v=13.0','./cpu-worker.js?v=13.0','./neural-voice.js?v=13.0','./tts-worker.js?v=13.0','./app.js?v=13.0','./assistant.js?v=13.0','./apple-bridge.js?v=13.0','./life-intelligence.js?v=13.0','./device-lock.js?v=13.0','./receipt.js?v=13.0','./experience.js?v=13.0','./autopilot.js?v=13.0','./workspace.js?v=13.0','./analytics.js?v=13.0','./reminders.js?v=13.0','./payments.js?v=13.0','./copilot.js?v=13.0','./cloud-assistant.js?v=13.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const scope=new URL(self.registration.scope),isVendor=u=>u.origin===scope.origin&&u.pathname.startsWith(scope.pathname+'vendor/');
 const shellPaths=new Set(SHELL.map(x=>new URL(x,scope).pathname));
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
@@ -21,7 +21,7 @@ async function shellAsset(req,event){const current=await caches.open(SHELL_CACHE
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  if(e.request.mode==='navigate'){
-  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=12.0'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
+  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=13.0'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
  }
  if(isVendor(u)){e.respondWith(cachePublic(e.request,e));return}
  if(shellPaths.has(u.pathname)){e.respondWith(shellAsset(e.request,e))}
