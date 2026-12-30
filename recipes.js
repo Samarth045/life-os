@@ -1,0 +1,63 @@
+export const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snack','Other'];
+const clean=s=>String(s??'').replace(/\\([~*])/g,'$1').replace(/\*\*/g,'').trim();
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
+const titleClean=s=>clean(s).replace(/\s*\([^()]*?(?:kcal|\d\s*g protein|~\d\s*g)[^()]*\)\s*$/i,'').trim();
+// Import recipe content, not the book's dietary schedule, targets, storage advice or weekly limits.
+function cookingOnly(value){
+ return clean(value).split(/(?<=[.!?])\s+/).filter(s=>!/(?:\b(?:keeps?|stays)\b.{0,65}\b(?:hours?|days?|weeks?|airtight)\b|\b(?:smells? sour|ice.pack bag|discard it if it is no longer hot|without an ice pack|drink it within \d+ hours)\b|\b(?:about|adds? about)\s+\d+(?:\.\d+)?\s*(?:kcal|g protein)\b|never replaces the standard|slot target|weekly limit)/i.test(s)).join(' ').trim();
+}
+export function parseRecipeBook(text){
+ if(typeof text!=='string'||text.length>2_000_000)throw Error('Choose a Markdown recipe book under 2 MB.');
+ let current=null,section=0;const out=[];
+ const finish=()=>{if(current&&(current.ingredients||current.method||current.serve)){out.push(current)}current=null};
+ for(const line of text.replace(/^\uFEFF/,'').split(/\r?\n/)){
+  const h=line.match(/^##\s+(\d+)\./);if(h){finish();section=Number(h[1]);continue}
+  if(section<2||section>6)continue;
+  const numbered=line.match(/^\s*(?:-\s*)?\*\*([BLDS]\d+)\.\s*(.*?)\*\*\s*(.*)$/);
+  if(numbered){finish();const [,code,raw,rest]=numbered;const slot={B:'Breakfast',L:'Lunch',D:'Dinner',S:'Snack'}[code[0]],title=titleClean(raw.replace(/:$/,''));
+   if(!title||title.length>200)continue;
+   current={id:'book-'+code+'-'+hash(title.toLowerCase()),title,slot,ingredients:'',method:cookingOnly(rest),serve:'',source:'Imported book'};if(rest)finish();continue}
+  if(section===6){const side=line.match(/^\s*-\s*\*\*(.+?):\*\*\s*(.+)$/);if(side){finish();const title=clean(side[1]);current={id:'book-side-'+hash(title.toLowerCase()),title,slot:'Other',ingredients:'',method:cookingOnly(side[2]),serve:'',source:'Imported book'};finish()}continue}
+  if(/^\s*\*\*/.test(line)){finish();continue}
+  if(current){const part=line.match(/^\s*-\s*\*\*([^:]+):\*\*\s*(.*)$/i);if(part){const label=part[1].toLowerCase();if(!['note','oil','label check','carry','protein','storage'].includes(label)){const key=/ingredients|dry amount/.test(label)?'ingredients':label==='serve with'?'serve':'method';const value=cookingOnly(part[2]);if(value)current[key]+=(current[key]?'\n':'')+(!['ingredients','method','serve with','dry amount'].includes(label)?part[1]+': ':'')+value}}}
+ }
+ finish();return [...new Map(out.map(x=>[x.id,x])).values()].slice(0,500);
+}
+const entries=[
+['b-poha','Breakfast','Garden pea and peanut poha','Poha, peas, onion, carrot, peanuts, mustard seeds, curry leaves, lemon, coriander','Rinse poha briefly and drain. Toast peanuts. Sauté mustard seeds, curry leaves, onion, carrot and peas until tender; fold in poha, warm through and finish with lemon and coriander.'],
+['b-upma','Breakfast','Vegetable millet upma','Millet rava, carrot, peas, onion, ginger, cumin, curry leaves, cashews','Toast millet rava. Sauté spices, onion and vegetables; add water, simmer, then stir in rava and cook until tender. Finish with cashews.'],
+['b-adai','Breakfast','Mixed lentil adai with spinach','Chana dal, moong dal, toor dal, rice, spinach, ginger, cumin, salt','Soak lentils and rice, drain and grind to batter with ginger and cumin. Fold in spinach. Spread on a hot tawa and cook until golden on both sides.'],
+['b-idli','Breakfast','Carrot and oats idli','Rolled oats, semolina, plain curd, carrot, ginger, fruit salt, mustard seeds','Grind oats; mix with semolina, curd, grated carrot and water. Rest, stir in fruit salt, spoon into idli moulds and steam until set.'],
+['b-toast','Breakfast','Herbed paneer and tomato toast','Whole-grain bread, paneer, tomato, coriander, black pepper, lemon','Crumble paneer and toss with diced tomato, coriander, lemon and pepper. Spread on bread and toast until heated through.'],
+['l-sambar','Lunch','Pumpkin and drumstick sambar bowl','Toor dal, pumpkin, drumstick, tamarind, sambar powder, mustard, curry leaves, rice or roti','Cook dal until soft. Simmer vegetables with tamarind and sambar powder, add cooked dal and finish with tempered mustard and curry leaves. Serve with rice or roti.'],
+['l-kootu','Lunch','Cabbage and moong kootu','Cabbage, moong dal, coconut, cumin, green chilli, curry leaves, mustard','Cook dal and chopped cabbage until tender. Grind coconut, cumin and chilli with water. Stir into the dal, simmer and finish with mustard and curry leaves.'],
+['l-bath','Lunch','Karnataka vegetable bisi bele bath','Rice, toor dal, carrots, beans, peas, tamarind, bisi bele bath masala, cashews','Cook rice and dal. Simmer vegetables with tamarind and masala until tender. Mix with rice and dal, adjust water and finish with toasted cashews.'],
+['l-beans','Lunch','Black-eyed pea and sweet potato bowl','Fully cooked black-eyed peas, sweet potato, cucumber, tomato, coriander, lime, cumin','Roast or steam sweet potato until tender. Toss with cooked peas, chopped vegetables, coriander, lime and cumin.'],
+['l-paratha','Lunch','Methi and curd paratha plate','Whole-wheat flour, methi leaves, curd, cumin, ajwain, cucumber','Knead flour with methi, spices and water; rest, roll and cook on tawa on both sides. Pair with curd and cucumber.'],
+['d-mushroom','Dinner','Mushroom and green pea masala','Mushrooms, peas, onion, tomatoes, ginger, garlic, cumin, garam masala, roti','Sauté cumin, onion, ginger and garlic. Add tomatoes and spices; cook down, then add mushrooms and peas and simmer until tender. Serve with roti.'],
+['d-beans','Dinner','Beans and carrot poriyal with dal','Green beans, carrot, coconut, mustard, urad dal, curry leaves, cooked dal, roti','Temper mustard and urad dal, add curry leaves and chopped vegetables and cook until tender. Toss with coconut; serve with dal and roti.'],
+['d-palak','Dinner','Spinach and chickpea stew','Fully cooked chickpeas, spinach, onion, tomato, garlic, cumin, lemon','Sauté onion, garlic and cumin, add tomato and chickpeas, then simmer. Fold in spinach until cooked and finish with lemon.'],
+['d-bharta','Dinner','Smoky brinjal and tomato bharta','Brinjal, tomato, onion, ginger, garlic, peas, cumin, coriander, roti','Roast brinjal until soft, peel and mash. Sauté spices, onion, tomato and peas, then stir in mashed brinjal. Finish with coriander and serve with roti.'],
+['d-dal','Dinner','Lemon coriander mixed dal','Masoor dal, moong dal, tomato, ginger, cumin, turmeric, lemon, coriander','Rinse lentils and cook with tomato, ginger and turmeric until soft. Temper cumin, stir into dal and finish with lemon and coriander.'],
+['s-apple','Snack','Apple and cinnamon yogurt bowl','Apple, plain yogurt, cinnamon, walnuts','Dice apple and spoon over yogurt. Add cinnamon and chopped walnuts.'],
+['s-corn','Snack','Warm corn and capsicum cup','Corn kernels, capsicum, lemon, black pepper, coriander','Cook corn and capsicum until tender; toss with lemon, pepper and coriander.'],
+['s-sandwich','Snack','Cucumber and hummus sandwich','Whole-grain bread, hummus, cucumber, tomato, black pepper','Spread hummus over bread, add sliced cucumber and tomato and season with pepper.'],
+['o-tahini','Other','Lemon sesame dressing','Tahini, lemon, garlic, water, salt','Whisk tahini with lemon, finely grated garlic and water until pourable.'],
+['o-salad','Other','Carrot and beetroot slaw','Carrot, beetroot, coriander, lemon, roasted cumin','Grate washed vegetables, toss with coriander, lemon and roasted cumin.']
+];
+export const BUILTIN_RECIPES=entries.map(([id,slot,title,ingredients,method])=>({id:'original-'+id.replaceAll(' ',''),slot,title,ingredients,method,serve:'',source:'Life OS cookbook'}));
+export function parseVideo(link){
+ try{const url=new URL(String(link).trim());if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+ const host=url.hostname.toLowerCase(),p=url.pathname.split('/').filter(Boolean);
+ let id;if(host==='youtu.be'&&p.length===1)id=p[0];else if(['youtube.com','www.youtube.com','m.youtube.com'].includes(host)){if(url.pathname==='/watch')id=url.searchParams.get('v');else if(p.length===2&&['shorts','embed','live'].includes(p[0]))id=p[1]}else return null;
+ if(!/^[A-Za-z0-9_-]{11}$/.test(id||''))return null;
+ const time=url.searchParams.get('t')||url.searchParams.get('start')||'',m=time.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+ let start=/^\d+$/.test(time)?Number(time):m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0;
+ if(!Number.isSafeInteger(start)||start<0||start>86400)start=0;
+ return {id,start};
+ }catch{return null}
+}
+export function videoURL(v,embed=false){if(!v||!/^[-\w]{11}$/.test(v.id||''))return '';const start=Number.isInteger(v.start)&&v.start>0&&v.start<=86400?v.start:0;return embed?'https://www.youtube-nocookie.com/embed/'+v.id+(start?'?start='+start:''):'https://www.youtube.com/watch?v='+v.id+(start?'&t='+start:'')}
+export function recipeCatalog(local=[]){const m=new Map(BUILTIN_RECIPES.map(r=>[r.id,r]));for(const r of local){if(r&&typeof r.id==='string'&&typeof r.title==='string'&&MEAL_SLOTS.includes(r.slot)&&r.title.length<=200)m.set(r.id,r)}return [...m.values()]}
+export function importRecipes(local, incoming){const known=new Set(recipeCatalog(local).map(r=>r.id));return [...local,...incoming.filter(r=>{if(known.has(r.id))return false;known.add(r.id);return true})]}
+export function recipeSearch(catalog,slot,query='',filter='all'){const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return catalog.filter(r=>(slot==='All'||r.slot===slot)&&(filter!=='saved'||!!videoURL(r.video))&&(filter!=='favorites'||r.favorite===true)&&words.every(w=>(r.title+' '+r.ingredients+' '+r.method).toLowerCase().includes(w)))}
