@@ -1,4 +1,4 @@
-import {conditionSpeechBuffer} from './human-speech.js?v=16.2';
+import {conditionSpeechBuffer} from './human-speech.js?v=17.0';
 // Progressive, gesture-unlocked, in-memory voice playback.
 // Wave data never leaves the device and decoded audio is never persisted.
 export class NaturalVoicePlayer{
@@ -17,6 +17,11 @@ export class NaturalVoicePlayer{
   const ctx=this.context;
   const buffer=await ctx.decodeAudioData(await blob.arrayBuffer());
   if(run!==this.run||ctx!==this.context)return false;
+  return this.addBuffer(buffer,run);
+ }
+ addBuffer(buffer,run){
+  if(run!==this.run||!this.context)return false;
+  const ctx=this.context;
   if(!buffer||!Number.isFinite(buffer.duration)||buffer.duration<=0||buffer.duration>80)throw Error('Speech audio could not be decoded.');
   this.buffers.push(conditionSpeechBuffer(ctx,buffer));
   if(ctx.state==='running')this.schedule();else this.set('blocked');

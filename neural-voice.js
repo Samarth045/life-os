@@ -1,40 +1,65 @@
-import {plainSpeech} from './speech-audio.js?v=16.2';
+import {humanSpeechPreview} from './human-speech.js?v=17.0';
+import {NaturalVoicePlayer} from './natural-voice.js?v=17.0';
+// A single local Kokoro voice for every assistant reply. Generation is serialized,
+// interruption is run-scoped, and nothing is uploaded or persisted as speech.
 export class NeuralVoice{
- constructor(change){this.onChange=change;this.state='idle';this.message='Optional neural voice not loaded';this.worker=null;this.ctx=null;this.source=null;this.buffer=null;this.acceptAudio=false;this.run=0}
+ constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=17.0',import.meta.url),{type:'module'}),contextFactory){
+  this.onChange=change;this.onFailure=failure;this.workerFactory=workerFactory;
+  this.state='idle';this.message='Private natural voice not downloaded';
+  this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';
+  this.player=new NaturalVoicePlayer(state=>{
+   if(!this.loaded)return;
+   if(state==='playing')this.set('playing','Speaking · on-device neural voice');
+   else if(state==='blocked')this.set('playable','Voice is ready. Tap Play to hear it.');
+   else if(state==='preparing')this.set('working','Generating natural speech…');
+   else if(state==='ready')this.set('playable','Natural reply ready to replay');
+   else if(state==='idle')this.set('ready','Natural voice ready · on device');
+  },contextFactory);
+ }
+ get buffer(){return this.player.buffers.length?this.player.buffers[0]:null}
+ set buffer(value){if(value===null)this.player.reset()}
+ get ready(){return this.loaded&&!!this.worker}
  set(state,message){this.state=state;this.message=message;this.onChange()}
+ prime(){return this.player.prime()}
  load(){
-  this.unload();try{
-   const worker=this.worker=new Worker(new URL('./tts-worker.js?v=16.2',import.meta.url),{type:'module'});
+  if(this.ready||this.state==='loading')return;
+  this.unload();
+  try{
+   const worker=this.worker=this.workerFactory();
    worker.onmessage=({data:m})=>{
     if(this.worker!==worker)return;
+    if(m.state==='loading'){if(!this.loaded)this.set('loading',String(m.text));return}
+    if(m.state==='ready'){this.loaded=true;this.set('ready',String(m.text));return}
+    if(m.state==='error'&&!this.loaded){this.fail(String(m.text));return}
+    if(m.run!==this.run)return;
     if(m.state==='audio'){
-     if(!this.acceptAudio||globalThis.document?.hidden){this.set('ready','Speech generation stopped.');return}
-     if(!this.ctx||!(m.audio instanceof Float32Array)||!m.audio.length||m.audio.length>96000*80||!Number.isFinite(m.rate)||m.rate<8000||m.rate>96000){this.set('ready','Audio playback unavailable. Try an installed system voice.');return}
-     try{this.buffer=this.ctx.createBuffer(1,m.audio.length,m.rate);this.buffer.copyToChannel(m.audio,0);this.set('playable','Speech generated. Tap Play if it does not start automatically.');this.play().catch(()=>{})}catch{this.set('ready','Could not prepare speech audio.')}
-    }else if(m.state==='working'&&!this.acceptAudio)return;else this.set(m.state,m.text);
+     if(globalThis.document?.hidden||!this.currentText)return;
+     try{
+      if(!(m.audio instanceof Float32Array)||!m.audio.length||m.audio.length>24000*80||m.rate!==24000||!m.audio.every(Number.isFinite))throw Error('Invalid voice audio');
+      const ctx=this.player.context;if(!ctx)throw Error('No playback context');
+      const buffer=ctx.createBuffer(1,m.audio.length,m.rate);buffer.copyToChannel(m.audio,0);
+      this.player.addBuffer(buffer,this.playRun);
+     }catch{this.fail('Could not play natural voice.')}
+    }else if(m.state==='done'){this.player.finish(this.playRun);this.currentText=''}
+    else if(m.state==='working'){if(this.player.state!=='playing')this.set('working',String(m.text))}
+    else if(m.state==='error')this.fail(String(m.text));
    };
-   worker.onerror=()=>{if(this.worker!==worker)return;worker.terminate();this.worker=null;this.set('error','Neural voice worker unavailable. Use an installed system voice.')};
-   this.set('loading','Preparing neural speech model…');worker.postMessage({type:'load'})
-  }catch(err){this.set('error','Could not start neural voice. Use an installed system voice.')}
+   worker.onerror=()=>{if(this.worker===worker)this.fail('Natural voice worker unavailable. Try a device voice.')};
+   this.set('loading','Preparing Kokoro natural voice…');worker.postMessage({type:'load'});
+  }catch{this.fail('Could not start natural voice.')}
+ }
+ fail(message){
+  const text=this.currentText;this.unload();this.set('error',message);
+  if(text)this.onFailure(text);
  }
  async speak(text){
-  if(!['ready','playable','playing'].includes(this.state)||!this.worker)return false;
-  this.stop();const run=++this.run,worker=this.worker;this.acceptAudio=true;const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!AC){this.set('error','Browser audio playback unavailable');return false}
-  const script=plainSpeech(text).slice(0,360);if(!script.trim())return false;
-  try{
-   const ctx=this.ctx??=new AC();this.buffer=null;
-   // Start generation even if autoplay is blocked; manual Play can resume AudioContext.
-   Promise.resolve(ctx.resume()).catch(()=>{});
-   if(run!==this.run||this.worker!==worker||globalThis.document?.hidden)return false;
-   this.set('working','Synthesizing speech locally…');worker.postMessage({type:'speak',text:script});return true
-  }catch{this.set('ready','Could not start audio.');return false}
+  if(!this.ready||globalThis.document?.hidden)return false;
+  const script=humanSpeechPreview(text,540).text;if(!script)return false;
+  this.stop();if(!this.prime())return false;
+  this.currentText=script;this.playRun=this.player.begin();const run=++this.run;
+  this.worker.postMessage({type:'speak',text:script,run});return true;
  }
- async play(){
-  if(!this.buffer||!this.ctx)return false;this.stop();const run=++this.run,ctx=this.ctx,buffer=this.buffer;
-  try{await ctx.resume();if(run!==this.run||ctx!==this.ctx||buffer!==this.buffer||globalThis.document?.hidden||ctx.state!=='running')return false;
-   const s=ctx.createBufferSource();this.source=s;s.buffer=buffer;s.connect(ctx.destination);s.onended=()=>{if(this.source===s&&run===this.run){this.source=null;this.set('playable','Speech ready to replay')}};s.start();this.set('playing','Playing local neural speech');return true
-  }catch{if(run===this.run)this.set('playable','Tap Play to retry, or use an installed system voice.');return false}
- }
- stop(){this.run++;this.acceptAudio=false;if(this.source){const s=this.source;this.source=null;try{s.stop()}catch{}if(this.buffer)this.set('playable','Speech stopped. Tap Play to replay.')}}
- unload(){this.stop();const w=this.worker;this.worker=null;w?.terminate();const c=this.ctx;this.ctx=null;try{c?.close().catch(()=>{})}catch{}this.buffer=null;this.set('idle','Optional neural voice not loaded')}
+ play(){return this.player.play()}
+ stop(){this.currentText='';this.run++;this.worker?.postMessage({type:'stop',run:this.run});this.player.reset();if(this.loaded)this.set('ready','Natural voice ready · on device')}
+ unload(){this.stop();this.worker?.terminate();this.worker=null;this.loaded=false;this.player.release();this.set('idle','Private natural voice not downloaded')}
 }
