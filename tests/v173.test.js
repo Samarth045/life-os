@@ -9,18 +9,18 @@ import {emptyState,normalize} from '../core.js';
 import {createVault,openVault} from '../vault.js';
 const fixture={mode:'direct',secret:'gsk_'+'synthetic_test_only_123456789'};
 const pass='test vault passphrase only';
-test('100 unique vegetarian recipes preserve all original IDs and cover every meal type',()=>{
- assert.equal(BUILTIN_RECIPES.length,100);assert.equal(new Set(BUILTIN_RECIPES.map(x=>x.id)).size,100);
- assert.deepEqual(Object.fromEntries(MEAL_SLOTS.map(x=>[x,BUILTIN_RECIPES.filter(r=>r.slot===x).length])),{Breakfast:25,Lunch:25,Dinner:25,Snack:15,Other:10});
- for(const r of BUILTIN_RECIPES){assert.ok(r.title&&r.ingredients&&r.method);assert.match(r.id,/^original-/);assert.doesNotMatch(r.ingredients,/\b(?:chicken|beef|pork|fish|egg|mutton|shrimp)\b/i)}
+test('250 unique vegetarian recipes preserve all original IDs and cover every meal type',()=>{
+ assert.equal(BUILTIN_RECIPES.length,250);assert.equal(new Set(BUILTIN_RECIPES.map(x=>x.id)).size,250);
+ assert.deepEqual(Object.fromEntries(MEAL_SLOTS.map(x=>[x,BUILTIN_RECIPES.filter(r=>r.slot===x).length])),{Breakfast:65,Lunch:65,Dinner:65,Snack:35,Other:20});
+ for(const r of BUILTIN_RECIPES){assert.ok(r.title&&r.ingredients&&r.method);assert.match(r.id,/^(?:original-|collection-)/);assert.doesNotMatch(r.ingredients,/\b(?:chicken|beef|pork|fish|egg|mutton|shrimp)\b/i)}
  for(const r of BUILTIN_RECIPES.slice(20))assert.ok(r.serve&&r.minutes>0);
 });
 test('recipe favorites, videos, custom records and numeric cooking time remain intact',()=>{
  const r={...BUILTIN_RECIPES[0],favorite:true,video:{id:'abcdefghijk',start:0}},custom={id:'custom',title:'My dal',slot:'Dinner',ingredients:'Moong',method:'Cook until tender',favorite:true};
- const catalog=recipeCatalog([r,custom]);assert.equal(catalog.length,101);assert.deepEqual(catalog.find(x=>x.id===r.id),r);assert.equal(recipeSearch(catalog,'All','','favorites').length,2);
+ const catalog=recipeCatalog([r,custom]);assert.equal(catalog.length,251);assert.deepEqual(catalog.find(x=>x.id===r.id),r);assert.equal(recipeSearch(catalog,'All','','favorites').length,2);
  assert.ok(recipeSearch(catalog,'All','','quick').length>20);assert.ok(recipeSearch(catalog,'All','','quick').every(x=>x.minutes<=20));assert.ok(recipeSearch(catalog,'Breakfast','ragi').length);
  assert.equal(importRecipes([r,custom],[r]).length,2);
- const state=emptyState();state.recipes=[r,custom];assert.match(recipeAnswer(state,'Find recipes for breakfast').text,/25 matching/);
+ const state=emptyState();state.recipes=[r,custom];assert.match(recipeAnswer(state,'Find recipes for breakfast').text,/65 matching/);
 });
 test('connection envelope is encrypted, randomized, authenticated and restricted to valid endpoints',async()=>{
  const salt=newSalt(),key=await deriveDeviceKey(pass,salt),wrong=await deriveDeviceKey('another test passphrase',salt);
@@ -59,7 +59,7 @@ test('preferences migrate safely and no stored API credential enters core state'
 });
 test('all new local assets are in service-worker shell and UI recovery stays in place',async()=>{
  const read=f=>readFile(new URL('../'+f,import.meta.url),'utf8');const [sw,app,storage]=await Promise.all([read('sw.js'),read('app.js'),read('storage.js')]);
- for(const name of ['recipe-expansion.js','connection-vault.js','neural-voice.js','voice-ui.js']){assert.ok(sw.includes(name+'?v=17.3'));await access(new URL('../'+name,import.meta.url))}
+ for(const name of ['recipe-expansion.js','connection-vault.js','neural-voice.js','voice-ui.js']){assert.ok(sw.includes(name+'?v=18.0'));await access(new URL('../'+name,import.meta.url))}
  assert.match(app,/queueMicrotask\(resumeAssistantModels\)/);assert.match(app,/await readRememberedConnection\(db\)/);assert.match(app,/if\(run!==cloudEpoch\|\|deviceLocked\|\|document.hidden\)return/);assert.match(app,/cloud-remember/);assert.match(app,/modelHardDeadline/);
  assert.match(storage,/sessions.get\(db\)!==key/);assert.doesNotMatch(storage.match(/const KEYS=.*?;/)[0],/assistant-connection/);
 });

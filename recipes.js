@@ -1,4 +1,5 @@
-import {EXTRA_RECIPES} from './recipe-expansion.js?v=17.3';
+import {MORE_RECIPES} from './recipe-collection.js?v=18.0';
+import {EXTRA_RECIPES} from './recipe-expansion.js?v=18.0';
 export const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snack','Other'];
 const clean=s=>String(s??'').replace(/\\([~*])/g,'$1').replace(/\*\*/g,'').trim();
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
@@ -46,7 +47,7 @@ const entries=[
 ['o-tahini','Other','Lemon sesame dressing','Tahini, lemon, garlic, water, salt','Whisk tahini with lemon, finely grated garlic and water until pourable.'],
 ['o-salad','Other','Carrot and beetroot slaw','Carrot, beetroot, coriander, lemon, roasted cumin','Grate washed vegetables, toss with coriander, lemon and roasted cumin.']
 ];
-export const BUILTIN_RECIPES=[...entries.map(([id,slot,title,ingredients,method])=>({id:'original-'+id.replaceAll(' ',''),slot,title,ingredients,method,serve:'',source:'Life OS cookbook'})),...EXTRA_RECIPES];
+export const BUILTIN_RECIPES=[...entries.map(([id,slot,title,ingredients,method])=>({id:'original-'+id.replaceAll(' ',''),slot,title,ingredients,method,serve:'',source:'Life OS cookbook'})),...EXTRA_RECIPES,...MORE_RECIPES];
 export function parseVideo(link){
  try{const url=new URL(String(link).trim());if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
  const host=url.hostname.toLowerCase(),p=url.pathname.split('/').filter(Boolean);
@@ -81,7 +82,7 @@ export function recipeAnswer(s,input){
  let terms=(m[1]??m[2]??m[3]??'').trim().replace(/[?!.]+$/,'');let slot='All';
  const slotMatch=terms.match(/\b(breakfast|lunch|dinner|snacks?|sides?|drinks?)\b/i);
  if(slotMatch){slot={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snack:'Snack',snacks:'Snack',side:'Other',sides:'Other',drink:'Other',drinks:'Other'}[slotMatch[1].toLowerCase()];terms=terms.replace(slotMatch[0],'').trim().replace(/^(?:for|with|using)\s+|\s+(?:for|with|using)$/gi,'').trim()}
- const matches=recipeSearch(recipeCatalog(s.recipes||[]),slot,terms,'all'),top=matches.slice(0,6);
+ const matches=recipeSearch(recipeCatalog(s.recipes||[]),slot,terms,'all'),personal=new Set((s.recipes||[]).map(x=>x.id)),top=[...matches].sort((a,b)=>Number(personal.has(b.id))-Number(personal.has(a.id))||Number(!!b.favorite)-Number(!!a.favorite)).slice(0,6);
  return {title:matches.length?'Cookbook matches':'No matching recipes',text:matches.length?matches.length+' matching recipe'+(matches.length===1?'':'s')+' in your local cookbook. Open a recipe to view its ingredients, preparation, saved video and meal planning controls. No meals were logged.': 'Try a dish or ingredient name, or import your cookbook in Health → Meals. No recipes were invented.',source:'Verified local records',recordRefs:top.map(r=>({kind:'recipes',id:r.id,title:r.title,label:r.slot+(videoURL(r.video)?' · Saved video':'')}))};
 }
 // Copy only reviewed plans, never actual intake or recorded nutrition.

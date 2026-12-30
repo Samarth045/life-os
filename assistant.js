@@ -1,4 +1,4 @@
-import {dayKey,shiftDay,validDate,uid,rupees} from './core.js?v=17.3';
+import {dayKey,shiftDay,validDate,uid,rupees} from './core.js?v=18.0';
 export const LIFE_MODEL='Qwen2.5-1.5B-Instruct-q4f32_1-MLC';
 export const ROUTES=['today','plan','insights','learn','health','money','care','ai','life','studio','vault','more'];
 export function routeIntent(q){return /\b(analy[sz]e|analysis|review|trends?|compare|progress|audit|briefing)\b/i.test(q)?'analysis':/\b(explain|handbook|what is|how does|define)\b/i.test(q)?'knowledge':'assistant'}
@@ -18,7 +18,7 @@ export function parseDeviceImport(raw,today=dayKey()){
  if(!Object.keys(limits).some(k=>present(row[k])))throw Error('No measurements on '+x.date);return row});
 }
 export function mergeDeviceDays(existing,incoming){const dates=new Set(existing.map(x=>x.date));return [...existing,...incoming.filter(x=>{if(dates.has(x.date))return false;dates.add(x.date);return true})]}
-export function memoryContext(s,q){const words=new Set(String(q).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]);return (s.memory||[]).filter(x=>String(x.title+' '+x.notes).toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w=>words.has(w))).slice(0,4).map(x=>String(x.title)+': '+String(x.notes||'').slice(0,240)).join('\n')}
+export function memoryContext(s,q){const tokens=x=>String(x||'').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[],words=[...new Set(tokens(q))].filter(w=>!['what','about','with','have','remember','memory','please','show','tell'].includes(w));return (s.memory||[]).map(x=>({x,score:words.reduce((n,w)=>n+(tokens(x.title).includes(w)?4:0)+(tokens(x.notes).includes(w)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||String(b.x.date).localeCompare(String(a.x.date))).slice(0,4).map(({x})=>String(x.title).slice(0,160)+': '+String(x.notes||'').slice(0,240)).join('\n')}
 export function lifeAnswer(s,q,d=dayKey()){
  const v=lifeSnapshot(s,d),str=String(q).trim(),source='Verified local records',reply=(title,text)=>({title,text,source});
  const remember=str.match(/^remember\s*:\s*(.+)/is);if(remember)return {...reply('Review memory','Save this as an explicit assistant memory? You can edit or remove it in Life Hub.'),draft:{kind:'memory',record:{id:uid(),date:d,title:remember[1].slice(0,90),notes:remember[1].slice(0,2000)}}};

@@ -1,4 +1,4 @@
-import {dayKey,validDate,uid} from './core.js?v=17.3';
+import {dayKey,validDate,uid} from './core.js?v=18.0';
 const clean=s=>String(s??'').trim();
 const LIMIT=200,MAX=1000000000; // integer paise, INR 10 million per import entry
 const money=/(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)(?![\d.])/gi;
@@ -48,7 +48,7 @@ export function approvePayments(s,items,choices,today=dayKey()){
   const possible=(s.transactions||[]).some(t=>t.date===date&&t.amount===x.amount&&['expense','emi','transfer','investment','saving','payback'].includes(t.type));
   if((x.possible||possible)&&!c.allowDuplicate)throw Error('Confirm any possible duplicate before saving.');
   if(!Number.isSafeInteger(x.amount)||x.amount<=0||x.amount>MAX)throw Error('Invalid payment amount.');
-  selected.push({id:x.id,date,type,amount:x.amount,description:description||'UPI payment',category,account,to:type==='transfer'?to:'',notes:'Reviewed bank UPI alert',source:'upi-alert',sourceReference:!!x.reference});
+  selected.push({id:x.id,date,type,amount:x.amount,description:description||'UPI payment',category,account,to:type==='transfer'?to:'',notes:x.source==='statement'?'Reviewed bank statement debit':'Reviewed bank UPI alert',source:x.source==='statement'?'bank-statement':'upi-alert',sourceReference:!!x.reference});
   seen.add(x.id);
  }
  if(!selected.length)throw Error('Select at least one valid payment.');
