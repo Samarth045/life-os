@@ -1,6 +1,6 @@
 // Reviewable local setup, evidence search and daily coverage. No device/cloud APIs.
-import {dayKey,shiftDay,validDate,uid,scheduledRoutines,rupees,mins} from './core.js?v=9.0';
-import {searchIndex} from './experience.js?v=9.0';
+import {dayKey,shiftDay,validDate,uid,scheduledRoutines,rupees,mins} from './core.js?v=10.0';
+import {searchIndex} from './experience.js?v=10.0';
 const text=x=>String(x??'').trim();
 const lower=x=>text(x).toLowerCase();
 const nonnegative=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
