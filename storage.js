@@ -1,6 +1,6 @@
-import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=17.2';
-import {emptyState} from './core.js?v=17.2';
-import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=17.2';
+import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=17.3';
+import {emptyState} from './core.js?v=17.3';
+import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=17.3';
 // Version 2 prevents older application versions opening and overwriting protected workspaces.
 // The object store and existing record keys are retained; encryption is an explicit migration.
 const KEYS=['life','vault-meta','vault-history','vault-folder','life-encrypted'],sessions=new WeakMap();
@@ -37,4 +37,26 @@ export function updateVaultMetadata(db,patch,folderAction,expectedRevision){
 export async function clearRecoveryHistory(db,expectedRevision){
  const raw=await readRaw(db),prior=await unpack(db,raw);if(prior.locked)throw Error('Unlock before clearing recovery points.');if(expectedRevision!==undefined&&expectedRevision!==prior.meta.revision)throw Error('Workspace changed in another tab. Reload before clearing recovery points.');const revision=prior.meta.revision+1,box=prior.protected?await sealDevice(prior.state,[],sessions.get(db),raw['life-encrypted'].salt,revision):null;
  return writeCAS(db,prior.meta.revision,prior.protected,(o,meta)=>{const updated={...meta,revision,savedAt:new Date().toISOString()};if(box)o.put(box,'life-encrypted');o.delete('vault-history');o.put(updated,'vault-meta');return updated});
+}
+
+// Connection credentials never enter state, history, metadata, or exported backups.
+// Only an explicitly enabled encrypted workspace can remember a credential.
+const CONNECTION_RECORD='assistant-connection-encrypted';
+export async function readRememberedConnection(db){
+ const key=sessions.get(db);if(!key)return null;
+ const box=await new Promise((resolve,reject)=>{const t=db.transaction('state'),r=t.objectStore('state').get(CONNECTION_RECORD);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+ if(!box||sessions.get(db)!==key)return null;
+ const {openConnection}=await import('./connection-vault.js?v=17.3');
+ const connection=await openConnection(box,key);
+ return sessions.get(db)===key?connection:null;
+}
+export async function rememberConnection(db,value,expectedRevision){
+ const key=sessions.get(db);if(!key)throw Error('Unlock an encrypted Device Vault before remembering the connection.');
+ const {sealConnection}=await import('./connection-vault.js?v=17.3');
+ const box=await sealConnection(value,key);
+ if(sessions.get(db)!==key)throw Error('Workspace was locked. Connection was not saved.');
+ await writeCAS(db,expectedRevision,true,(o)=>{if(sessions.get(db)!==key)throw Error('Workspace was locked. Connection was not saved.');o.put(box,CONNECTION_RECORD)});
+}
+export function forgetConnection(db){
+ return new Promise((resolve,reject)=>{if(!db){resolve();return}const t=db.transaction('state','readwrite');t.objectStore('state').delete(CONNECTION_RECORD);t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Connection removal aborted'))});
 }

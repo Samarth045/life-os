@@ -1,3 +1,4 @@
+import {EXTRA_RECIPES} from './recipe-expansion.js?v=17.3';
 export const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snack','Other'];
 const clean=s=>String(s??'').replace(/\\([~*])/g,'$1').replace(/\*\*/g,'').trim();
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
@@ -45,7 +46,7 @@ const entries=[
 ['o-tahini','Other','Lemon sesame dressing','Tahini, lemon, garlic, water, salt','Whisk tahini with lemon, finely grated garlic and water until pourable.'],
 ['o-salad','Other','Carrot and beetroot slaw','Carrot, beetroot, coriander, lemon, roasted cumin','Grate washed vegetables, toss with coriander, lemon and roasted cumin.']
 ];
-export const BUILTIN_RECIPES=entries.map(([id,slot,title,ingredients,method])=>({id:'original-'+id.replaceAll(' ',''),slot,title,ingredients,method,serve:'',source:'Life OS cookbook'}));
+export const BUILTIN_RECIPES=[...entries.map(([id,slot,title,ingredients,method])=>({id:'original-'+id.replaceAll(' ',''),slot,title,ingredients,method,serve:'',source:'Life OS cookbook'})),...EXTRA_RECIPES];
 export function parseVideo(link){
  try{const url=new URL(String(link).trim());if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
  const host=url.hostname.toLowerCase(),p=url.pathname.split('/').filter(Boolean);
@@ -60,7 +61,7 @@ export function parseVideo(link){
 export function videoURL(v,embed=false){if(!v||!/^[-\w]{11}$/.test(v.id||''))return '';const start=Number.isInteger(v.start)&&v.start>0&&v.start<=86400?v.start:0;return embed?'https://www.youtube-nocookie.com/embed/'+v.id+(start?'?start='+start:''):'https://www.youtube.com/watch?v='+v.id+(start?'&t='+start:'')}
 export function recipeCatalog(local=[]){const m=new Map(BUILTIN_RECIPES.map(r=>[r.id,r]));for(const r of local){if(r&&typeof r.id==='string'&&typeof r.title==='string'&&MEAL_SLOTS.includes(r.slot)&&r.title.length<=200)m.set(r.id,r)}return [...m.values()]}
 export function importRecipes(local, incoming){const known=new Set(recipeCatalog(local).map(r=>r.id));return [...local,...incoming.filter(r=>{if(known.has(r.id))return false;known.add(r.id);return true})]}
-export function recipeSearch(catalog,slot,query='',filter='all'){const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return catalog.filter(r=>(slot==='All'||r.slot===slot)&&(filter!=='saved'||!!videoURL(r.video))&&(filter!=='favorites'||r.favorite===true)&&words.every(w=>(r.title+' '+r.ingredients+' '+r.method).toLowerCase().includes(w)))}
+export function recipeSearch(catalog,slot,query='',filter='all'){const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return catalog.filter(r=>(slot==='All'||r.slot===slot)&&(filter!=='saved'||!!videoURL(r.video))&&(filter!=='favorites'||r.favorite===true)&&(filter!=='quick'||Number.isFinite(r.minutes)&&r.minutes<=20)&&words.every(w=>(r.title+' '+r.ingredients+' '+r.method).toLowerCase().includes(w)))}
 
 // Use strict, bounded edits for recipes created in the app; imported source texts are never interpreted as instructions.
 export function personalRecipe(input,id,prior=null){

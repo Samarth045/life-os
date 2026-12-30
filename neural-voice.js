@@ -1,10 +1,10 @@
-import {humanSpeechPreview} from './human-speech.js?v=17.2';
-import {NaturalVoicePlayer} from './natural-voice.js?v=17.2';
+import {humanSpeechPreview} from './human-speech.js?v=17.3';
+import {NaturalVoicePlayer} from './natural-voice.js?v=17.3';
 
 // Private speech generation is bounded, cancellable, and never uploads narration.
 export const VOICE_DEADLINES=Object.freeze({load:60000,first:18000,chunk:20000,total:90000});
 export class NeuralVoice{
- constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=17.2',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
+ constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=17.3',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
   this.onChange=change;this.onFailure=failure;this.workerFactory=workerFactory;this.deadlines=deadlines;
   this.state='idle';this.message='Private natural voice not downloaded';this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';this.timer=null;this.totalTimer=null;this.received=0;
   this.player=new NaturalVoicePlayer(state=>{

@@ -1,4 +1,4 @@
-import {speechPlan,joinSpeechWav,parseWav} from './speech-audio.js?v=17.2';
+import {speechPlan,joinSpeechWav,parseWav} from './speech-audio.js?v=17.3';
 // Optional, explicit GroqCloud connection through a personal authenticated Worker.
 // No persistent credentials, uploads, telemetry, remote tools, prompt logging, or retries.
 export const CLOUD_MODELS=Object.freeze({chat:'openai/gpt-oss-120b',stt:'whisper-large-v3-turbo',tts:'canopylabs/orpheus-v1-english',voice:'troy'});
