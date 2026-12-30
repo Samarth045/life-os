@@ -19,8 +19,7 @@ export class CpuEngine {
  })}
  onMessage(m){const r=this.current;if(!r)return;if(m.type==='token')r.items.push(m.text);else if(m.type==='done')r.done=true;else if(m.type==='error'){r.error=new Error(m.text);r.done=true}r.wake?.();r.wake=null}
  async *generate(opts){if(this.current)throw Error('Local model busy');const r={items:[],done:false,error:null,wake:null};this.current=r;
- const messages=conciseCpuMessages(opts.messages);this.worker.postMessage({type:'generate',messages,maxTokens:Math.min(80,opts.max_tokens||72)});
- try{while(!r.done||r.items.length){if(r.items.length){yield {choices:[{delta:{content:r.items.shift()}}]};continue}await new Promise(resolve=>r.wake=resolve)}if(r.error)throw r.error}finally{this.current=null}
+ try{const messages=conciseCpuMessages(opts.messages);this.worker.postMessage({type:'generate',messages,maxTokens:Math.min(80,opts.max_tokens||72)});while(!r.done||r.items.length){if(r.items.length){yield {choices:[{delta:{content:r.items.shift()}}]};continue}await new Promise(resolve=>r.wake=resolve)}if(r.error)throw r.error}finally{this.current=null}
  }
  interruptGenerate(){this.worker.postMessage({type:'interrupt'})}
  async unload(){if(this.current){this.current.done=true;this.current.wake?.()}this.worker.terminate()}

@@ -61,7 +61,7 @@ export async function gateway(request,env,fetchImpl=fetch){
   }catch(err){return failure(err?.message==='large'?413:400,'input-invalid',origin)}
  }
  let result;
- try{result=await fetchImpl(UPSTREAM+path,{method,headers:h,body,redirect:'error',signal:request.signal});}
+ try{result=await fetchImpl.call(globalThis,UPSTREAM+path,{method,headers:h,body,redirect:'error',signal:request.signal});}
  catch{return failure(502,'groq-unreachable',origin)}
  if(!result.ok){const status=result.status;return failure(status,'groq-http-'+status,origin)}
  const contentType=result.headers.get('Content-Type')||'';

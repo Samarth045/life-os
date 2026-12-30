@@ -1,9 +1,9 @@
 // Local evidence-based personal assistant. Never calls a network or modifies records.
-import {dayKey,shiftDay,validDate,mins,fmtDay,rupees} from './core.js?v=15.1';
-import {METRICS,measure,formatMetric,parsePeriod,periodRange,customRange} from './analytics.js?v=15.1';
-import {priorityRadar} from './autopilot.js?v=15.1';
-import {dueReview,reviewStatus} from './reminders.js?v=15.1';
-import {dailyAgenda} from './experience.js?v=15.1';
+import {dayKey,shiftDay,validDate,mins,fmtDay,rupees} from './core.js?v=15.2';
+import {METRICS,measure,formatMetric,parsePeriod,periodRange,customRange} from './analytics.js?v=15.2';
+import {priorityRadar} from './autopilot.js?v=15.2';
+import {dueReview,reviewStatus} from './reminders.js?v=15.2';
+import {dailyAgenda} from './experience.js?v=15.2';
 
 const moneyKeys=new Set(['money']),wellbeingKeys=new Set(['training','water','sleep','steps','meals']);
 export const metricAllowed=(s,k)=>!(moneyKeys.has(k)&&s.settings?.scopeFinance===false||wellbeingKeys.has(k)&&s.settings?.scopeWellbeing===false);
