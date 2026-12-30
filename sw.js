@@ -1,9 +1,9 @@
-const SHELL_CACHE='life-os-v15.0.0-pages',PREVIOUS_SHELL='life-os-v14.0.0-pages',ASSET_CACHE='life-os-public-assets-v1';
-const SHELL=['./','./index.html','./styles.css?v=15.0','./core.js?v=15.0','./advanced.js?v=15.0','./intelligence.js?v=15.0','./voice.js?v=15.0','./voice-worker.js?v=15.0','./wasm-loader.js','./llm-worker.js?v=15.0','./vault.js?v=15.0','./storage.js?v=15.0','./cpu.js?v=15.0','./cpu-worker.js?v=15.0','./neural-voice.js?v=15.0','./tts-worker.js?v=15.0','./app.js?v=15.0','./assistant.js?v=15.0','./apple-bridge.js?v=15.0','./life-intelligence.js?v=15.0','./device-lock.js?v=15.0','./receipt.js?v=15.0','./experience.js?v=15.0','./autopilot.js?v=15.0','./workspace.js?v=15.0','./analytics.js?v=15.0','./reminders.js?v=15.0','./payments.js?v=15.0','./copilot.js?v=15.0','./cloud-assistant.js?v=15.0','./recipes.js?v=15.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const SHELL_CACHE='life-os-v15.1.0-pages',PREVIOUS_SHELL='life-os-v15.0.0-pages',ASSET_CACHE='life-os-public-assets-v1';
+const SHELL=['./','./index.html','./styles.css?v=15.1','./core.js?v=15.1','./advanced.js?v=15.1','./intelligence.js?v=15.1','./voice.js?v=15.1','./voice-worker.js?v=15.1','./wasm-loader.js','./llm-worker.js?v=15.1','./vault.js?v=15.1','./storage.js?v=15.1','./cpu.js?v=15.1','./cpu-worker.js?v=15.1','./neural-voice.js?v=15.1','./tts-worker.js?v=15.1','./app.js?v=15.1','./assistant.js?v=15.1','./apple-bridge.js?v=15.1','./life-intelligence.js?v=15.1','./device-lock.js?v=15.1','./receipt.js?v=15.1','./experience.js?v=15.1','./autopilot.js?v=15.1','./workspace.js?v=15.1','./analytics.js?v=15.1','./reminders.js?v=15.1','./payments.js?v=15.1','./copilot.js?v=15.1','./cloud-assistant.js?v=15.1','./recipes.js?v=15.1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const scope=new URL(self.registration.scope),isVendor=u=>u.origin===scope.origin&&u.pathname.startsWith(scope.pathname+'vendor/');
 const shellPaths=new Set(SHELL.map(x=>new URL(x,scope).pathname));
 const shellURLs=new Set(SHELL.map(x=>new URL(x,scope).href));
-const previousURLs=new Set(SHELL.map(x=>new URL(x.replace('?v=15.0','?v=14.0'),scope).href));
+const previousURLs=new Set(SHELL.map(x=>new URL(x.replace('?v=15.1','?v=15.0'),scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL.map(path=>new Request(new URL(path,scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const keys=await caches.keys(),assets=await caches.open(ASSET_CACHE);
@@ -23,7 +23,7 @@ async function shellAsset(req,event){const current=await caches.open(SHELL_CACHE
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  if(e.request.mode==='navigate'){
-  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.status>=500)throw Error('Temporary server error');if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=15.0'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
+  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.status>=500)throw Error('Temporary server error');if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=15.1'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
  }
  if(isVendor(u)&&!u.search){e.respondWith(cachePublic(e.request,e));return}
  if(shellPaths.has(u.pathname)&&(shellURLs.has(u.href)||previousURLs.has(u.href))){e.respondWith(shellAsset(e.request,e))}

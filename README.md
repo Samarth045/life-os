@@ -139,3 +139,6 @@ Search YouTube per dish and paste a preferred HTTPS video share link. Saved vide
 - Money imports deduplicate budgets by month/type/category and preserve existing allocations. Budget progress compares the actual matching transaction type, not every outflow.
 - Offline shell reloads during install, handles a temporary server failure with the cached shell, retains the preceding release and stable runtime assets, and ignores arbitrary shell cache-busting keys. Storage remains local; export independent encrypted backups to recover if the device/browser data is deleted.
 - Diagnostics shows app/data versions, cookbook readiness and hidden file controls alongside runtime, storage and AI capability checks.
+
+### Life OS 15.1 — cloud connection repair
+The browser adapter binds native fetch to its global receiver and reports network errors separately from HTTP authentication, quota and model errors. If direct access still fails, use the optional authenticated, user-owned [Cloudflare Worker gateway](gateway/README.md). The gateway is not automatically hosted by GitHub Pages and requires one-time deployment and secrets configuration. Direct mode remains a personal, session-memory-only option with explicit credential risk notice. No secret is included in this repository.
