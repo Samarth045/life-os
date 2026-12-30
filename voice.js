@@ -1,4 +1,4 @@
-import {plainSpeech,splitSpeech} from './speech-audio.js?v=17.1';
+import {plainSpeech,splitSpeech} from './speech-audio.js?v=17.2';
 export function localVoices(synth=globalThis.speechSynthesis){
  return (synth?.getVoices?.()||[]).filter(v=>v.localService===true);
 }
@@ -18,14 +18,14 @@ export function supportsNativeLocal(){
  return !!(C&&typeof C.available==='function'&&typeof C.install==='function'&&'processLocally' in C.prototype);
 }
 export class PrivateVoice{
- constructor(change=()=>{},transcript=()=>{}){this.onChange=change;this.onTranscript=transcript;this.state='idle';this.message='Voice model not loaded';this.progress=0;this.kind='english';this.worker=null;this.recorder=null;this.stream=null;this.context=null;this.native=null;this.timer=null;this.speaking=false;this.recorded=0;this.localNative=false;this.chunks=[];this.captureRun=0;this.loadRun=0;this.speechRun=0;this.utterance=null;}
+ constructor(change=()=>{},transcript=()=>{}){this.onChange=change;this.onTranscript=transcript;this.state='idle';this.message='Voice model not loaded';this.progress=0;this.kind='english';this.worker=null;this.recorder=null;this.stream=null;this.context=null;this.native=null;this.timer=null;this.speaking=false;this.recorded=0;this.localNative=false;this.chunks=[];this.captureRun=0;this.loadRun=0;this.speechRun=0;this.utterance=null;this.playbackTimer=null;this.playbackStatus='idle';this.playbackMessage='';}
  set(state,message,progress){this.state=state;this.message=message;if(Number.isFinite(progress))this.progress=progress;this.onChange(this)}
  async load(kind='english'){
   this.unload();const run=++this.loadRun;this.kind=kind;this.progress=0;this.localNative=false;
   if(!supportsAudioDecode()){this.set('error','Local audio decoding is not supported by this browser. Use typed input.');return}
   if(!globalThis.Worker){this.set('error','This browser cannot start a local speech worker.');return}
   try{
-   this.worker=new Worker(new URL('./voice-worker.js?v=17.1',import.meta.url),{type:'module'});
+   this.worker=new Worker(new URL('./voice-worker.js?v=17.2',import.meta.url),{type:'module'});
    const worker=this.worker;this.worker.onmessage=({data:m})=>{if(this.worker!==worker||run!==this.loadRun)return;if(m.state==='transcript'){this.set('ready',m.text?'Transcript ready for review':'No speech recognized. Try again.');if(m.text)this.onTranscript(m.text);return}this.set(m.state,m.text,m.progress);};
    this.worker.onerror=()=>{if(this.worker!==worker||run!==this.loadRun)return;this.worker?.terminate();this.worker=null;this.set('error','Could not start the local speech runtime. Typed input remains available.')};
    this.set('loading','Starting speech model…',0);this.worker.postMessage({type:'load',model:kind});
@@ -97,18 +97,20 @@ export class PrivateVoice{
  unload(){this.loadRun++;this.cleanupCapture();this.worker?.terminate();this.worker=null;this.localNative=false;this.set('idle','Voice model not loaded',0)}
  speak(text,voiceURI='',rate=1){
   const synth=globalThis.speechSynthesis,V=globalThis.SpeechSynthesisUtterance,v=chooseLocalVoice(localVoices(synth),voiceURI);
-  if(!synth||!V||!v){this.message='No verified offline system voice available. Text remains available.';this.onChange(this);return false}
+  if(!synth||!V||!v){this.playbackStatus='error';this.playbackMessage='No verified offline device voice available. Text remains visible.';this.onChange(this);return false}
   const parts=splitSpeech(plainSpeech(text).slice(0,2200),220);if(!parts.length)return false;
-  this.stopPlayback();const run=++this.speechRun;this.speaking=true;
+  this.stopPlayback();const run=++this.speechRun;this.speaking=true;this.playbackStatus='starting';this.playbackMessage='Starting device voice…';
+  const fail=()=>{if(run!==this.speechRun)return;clearTimeout(this.playbackTimer);this.speechRun++;this.speaking=false;this.utterance=null;this.playbackStatus='error';this.playbackMessage='Device voice did not start or was interrupted. Tap Use device voice to retry.';try{synth.cancel()}catch{}this.onChange(this)};
   const playNext=i=>{
    if(run!==this.speechRun)return;
-   if(i>=parts.length){this.speaking=false;this.utterance=null;this.onChange(this);return}
+   if(i>=parts.length){clearTimeout(this.playbackTimer);this.speaking=false;this.utterance=null;this.playbackStatus='ready';this.playbackMessage='Device voice finished.';this.onChange(this);return}
    try{const u=new V(parts[i]);this.utterance=u;u.voice=v;u.lang=v.lang;u.rate=Math.max(.8,Math.min(1.2,(Number(rate)||1)*.97));u.pitch=1;
-    u.onend=()=>{if(run===this.speechRun&&this.utterance===u)playNext(i+1)};
-    u.onerror=()=>{if(run!==this.speechRun||this.utterance!==u)return;this.speaking=false;this.utterance=null;this.message='Speech playback could not start. Tap the speaker again.';this.onChange(this)};
-    synth.speak(u);
-   }catch{if(run===this.speechRun){this.speaking=false;this.utterance=null;this.message='Speech playback unavailable. Text remains available.';this.onChange(this)}}
+    u.onstart=()=>{if(run!==this.speechRun||this.utterance!==u)return;clearTimeout(this.playbackTimer);this.playbackStatus='playing';this.playbackMessage='Speaking · device voice';this.playbackTimer=setTimeout(fail,Math.max(25000,parts[i].length*180));this.playbackTimer?.unref?.();this.onChange(this)};
+    u.onend=()=>{if(run===this.speechRun&&this.utterance===u){clearTimeout(this.playbackTimer);playNext(i+1)}};
+    u.onerror=()=>{if(run===this.speechRun&&this.utterance===u)fail()};
+    clearTimeout(this.playbackTimer);this.playbackTimer=setTimeout(fail,5000);this.playbackTimer?.unref?.();synth.speak(u);
+   }catch{fail()}
   };playNext(0);this.onChange(this);return this.speaking;
  }
- stopPlayback(){this.speechRun++;this.utterance=null;globalThis.speechSynthesis?.cancel();if(this.speaking){this.speaking=false;this.onChange(this)}}
+ stopPlayback(){this.speechRun++;clearTimeout(this.playbackTimer);this.utterance=null;this.playbackStatus='idle';this.playbackMessage='';try{globalThis.speechSynthesis?.cancel()}catch{}if(this.speaking){this.speaking=false;this.onChange(this)}}
 }

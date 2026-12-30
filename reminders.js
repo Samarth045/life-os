@@ -1,5 +1,5 @@
-import {mealCoverage} from './recipes.js?v=17.1';
-import {dayKey,shiftDay,validDate,scheduledRoutines,normalizeReminder,REVIEW_KEYS} from './core.js?v=17.1';
+import {mealCoverage} from './recipes.js?v=17.2';
+import {dayKey,shiftDay,validDate,scheduledRoutines,normalizeReminder,REVIEW_KEYS} from './core.js?v=17.2';
 const num=x=>typeof x==='number'&&Number.isFinite(x);
 export const REVIEW_ITEMS=[
  ['plan','Today’s plan','calendar','Open task or routine'],

@@ -165,3 +165,8 @@ Model and runtime attribution: [vendor/kokoro/NOTICE.md](vendor/kokoro/NOTICE.md
 
 ### 17.1 — Stable voice playback
 Voice progress updates are restricted to persistent status and control regions; conversation, composer, and navigation are not rebuilt on audio events. Repeated taps on the same active audio are ignored and completed audio is replayable. On compact screens the playback dock sits above navigation, uses an opaque surface, and can be dismissed. Existing local records and model caches are unchanged.
+
+### 17.2 — Mobile assistant reliability
+- iPhone layout uses one page scroll instead of a capped, nested message pane. Older messages remain accessible without truncating stored history. New questions bring the latest full reply into view.
+- Voice state and controls live inside the reply being read; the session dock is inline, never over navigation. Audio generation starts with shorter segments and has a first-audio, inter-segment and total watchdog. Stopping active inference terminates its worker instead of leaving a queue of stale jobs.
+- A stalled neural reply can use an installed, verified local system voice. If no such voice is available or Safari blocks delayed playback, the app explicitly shows an error and a manual device-voice retry. Neither tracker data nor speech is silently sent to a cloud provider. Natural voice remains optional and hardware/model performance varies.
