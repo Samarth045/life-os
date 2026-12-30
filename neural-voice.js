@@ -1,9 +1,9 @@
-import {humanSpeechPreview} from './human-speech.js?v=17.0';
-import {NaturalVoicePlayer} from './natural-voice.js?v=17.0';
+import {humanSpeechPreview} from './human-speech.js?v=17.1';
+import {NaturalVoicePlayer} from './natural-voice.js?v=17.1';
 // A single local Kokoro voice for every assistant reply. Generation is serialized,
 // interruption is run-scoped, and nothing is uploaded or persisted as speech.
 export class NeuralVoice{
- constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=17.0',import.meta.url),{type:'module'}),contextFactory){
+ constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=17.1',import.meta.url),{type:'module'}),contextFactory){
   this.onChange=change;this.onFailure=failure;this.workerFactory=workerFactory;
   this.state='idle';this.message='Private natural voice not downloaded';
   this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';
@@ -19,7 +19,7 @@ export class NeuralVoice{
  get buffer(){return this.player.buffers.length?this.player.buffers[0]:null}
  set buffer(value){if(value===null)this.player.reset()}
  get ready(){return this.loaded&&!!this.worker}
- set(state,message){this.state=state;this.message=message;this.onChange()}
+ set(state,message){if(this.state===state&&this.message===message)return;this.state=state;this.message=message;this.onChange()}
  prime(){return this.player.prime()}
  load(){
   if(this.ready||this.state==='loading')return;

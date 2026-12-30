@@ -1,6 +1,6 @@
-import {recipeCatalog} from './recipes.js?v=17.0';
+import {recipeCatalog} from './recipes.js?v=17.1';
 // Pure, local experience and retrieval helpers. No network, no side effects on records.
-import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=17.0';
+import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=17.1';
 const str=x=>String(x??'').trim();
 const token=x=>str(x).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[];
 const priority={High:0,Medium:1,Low:2};
