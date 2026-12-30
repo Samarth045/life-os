@@ -1,4 +1,4 @@
-import {dayKey,shiftDay,monthKey,num,sum,weekDates,windowEntries,moneySummary,summary,scheduledRoutines,mins,rupees,fmtDay,parseQuick,askLocal,validDate} from './core.js?v=16.1';
+import {dayKey,shiftDay,monthKey,num,sum,weekDates,windowEntries,moneySummary,summary,scheduledRoutines,mins,rupees,fmtDay,parseQuick,askLocal,validDate} from './core.js?v=16.2';
 
 export function monthShift(month,offset){const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+offset);return monthKey(dayKey(d))}
 export function rangeAnalytics(s,end=dayKey(),days=30){

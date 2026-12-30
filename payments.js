@@ -1,4 +1,4 @@
-import {dayKey,validDate,uid} from './core.js?v=16.1';
+import {dayKey,validDate,uid} from './core.js?v=16.2';
 const clean=s=>String(s??'').trim();
 const LIMIT=200,MAX=1000000000; // integer paise, INR 10 million per import entry
 const money=/(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)(?![\d.])/gi;

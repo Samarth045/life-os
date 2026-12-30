@@ -1,9 +1,9 @@
-const SHELL_CACHE='life-os-v16.1.0-pages',PREVIOUS_SHELL='life-os-v16.0.0-pages',ASSET_CACHE='life-os-public-assets-v1';
-const SHELL=['./','./index.html','./styles.css?v=16.1','./core.js?v=16.1','./advanced.js?v=16.1','./intelligence.js?v=16.1','./voice.js?v=16.1','./voice-worker.js?v=16.1','./wasm-loader.js','./llm-worker.js?v=16.1','./vault.js?v=16.1','./storage.js?v=16.1','./cpu.js?v=16.1','./cpu-worker.js?v=16.1','./neural-voice.js?v=16.1','./tts-worker.js?v=16.1','./app.js?v=16.1','./assistant.js?v=16.1','./apple-bridge.js?v=16.1','./life-intelligence.js?v=16.1','./device-lock.js?v=16.1','./receipt.js?v=16.1','./experience.js?v=16.1','./autopilot.js?v=16.1','./workspace.js?v=16.1','./analytics.js?v=16.1','./reminders.js?v=16.1','./payments.js?v=16.1','./copilot.js?v=16.1','./cloud-assistant.js?v=16.1','./unified-assistant.js?v=16.1','./natural-voice.js?v=16.1','./speech-audio.js?v=16.1','./recipes.js?v=16.1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const SHELL_CACHE='life-os-v16.2.0-pages',PREVIOUS_SHELL='life-os-v16.1.0-pages',ASSET_CACHE='life-os-public-assets-v1';
+const SHELL=['./','./index.html','./styles.css?v=16.2','./core.js?v=16.2','./advanced.js?v=16.2','./intelligence.js?v=16.2','./voice.js?v=16.2','./voice-worker.js?v=16.2','./wasm-loader.js','./llm-worker.js?v=16.2','./vault.js?v=16.2','./storage.js?v=16.2','./cpu.js?v=16.2','./cpu-worker.js?v=16.2','./neural-voice.js?v=16.2','./tts-worker.js?v=16.2','./app.js?v=16.2','./assistant.js?v=16.2','./apple-bridge.js?v=16.2','./life-intelligence.js?v=16.2','./device-lock.js?v=16.2','./receipt.js?v=16.2','./experience.js?v=16.2','./autopilot.js?v=16.2','./workspace.js?v=16.2','./analytics.js?v=16.2','./reminders.js?v=16.2','./payments.js?v=16.2','./copilot.js?v=16.2','./cloud-assistant.js?v=16.2','./unified-assistant.js?v=16.2','./natural-voice.js?v=16.2','./human-speech.js?v=16.2','./speech-audio.js?v=16.2','./recipes.js?v=16.2','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const scope=new URL(self.registration.scope),isVendor=u=>u.origin===scope.origin&&u.pathname.startsWith(scope.pathname+'vendor/');
 const shellPaths=new Set(SHELL.map(x=>new URL(x,scope).pathname));
 const shellURLs=new Set(SHELL.map(x=>new URL(x,scope).href));
-const previousURLs=new Set(SHELL.map(x=>new URL(x.replace('?v=16.1','?v=16.0'),scope).href));
+const previousURLs=new Set(SHELL.map(x=>new URL(x.replace('?v=16.2','?v=16.1'),scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL_CACHE).then(c=>c.addAll(SHELL.map(path=>new Request(new URL(path,scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const keys=await caches.keys(),assets=await caches.open(ASSET_CACHE);
@@ -23,7 +23,7 @@ async function shellAsset(req,event){const current=await caches.open(SHELL_CACHE
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  if(e.request.mode==='navigate'){
-  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.status>=500)throw Error('Temporary server error');if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=16.1'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
+  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.status>=500)throw Error('Temporary server error');if(r.ok){const copy=r.clone();e.waitUntil((async()=>{if((await copy.clone().text()).includes('app.js?v=16.2'))await (await caches.open(SHELL_CACHE)).put('./index.html',copy)})().catch(()=>{}))}return r}catch(_){return (await (await caches.open(SHELL_CACHE)).match('./index.html'))||Response.error()}})());return
  }
  if(isVendor(u)&&!u.search){e.respondWith(cachePublic(e.request,e));return}
  if(shellPaths.has(u.pathname)&&(shellURLs.has(u.href)||previousURLs.has(u.href))){e.respondWith(shellAsset(e.request,e))}

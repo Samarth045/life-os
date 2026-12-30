@@ -1,6 +1,6 @@
-import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=16.1';
-import {emptyState} from './core.js?v=16.1';
-import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=16.1';
+import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=16.2';
+import {emptyState} from './core.js?v=16.2';
+import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=16.2';
 // Version 2 prevents older application versions opening and overwriting protected workspaces.
 // The object store and existing record keys are retained; encryption is an explicit migration.
 const KEYS=['life','vault-meta','vault-history','vault-folder','life-encrypted'],sessions=new WeakMap();

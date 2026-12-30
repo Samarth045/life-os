@@ -230,3 +230,6 @@ body{background:radial-gradient(ellipse at 74% -18%,color-mix(in srgb,var(--acce
 .private-speech-preview{max-height:240px;overflow:auto;font-size:14px;line-height:1.65}
 @media(prefers-reduced-motion:reduce){.natural-wave i{animation:none!important;transform:scaleY(.65)}}
 @media(max-width:600px){.natural-dock{padding:11px}.natural-wave{width:48px;height:40px}.natural-controls .btn{min-height:42px}}
+
+/* One consent control for the consistent high-quality voice. */
+.human-voice-consent{display:flex;gap:13px;align-items:flex-start;padding:14px;background:#58d9c312;border:1px solid #69d6ce42;border-radius:16px;margin:10px 0 14px}.human-voice-consent h3{margin:0 0 5px}.human-voice-consent p{margin:0;line-height:1.55}
