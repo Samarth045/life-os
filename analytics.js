@@ -1,5 +1,5 @@
 // Auditable local analytics. No inference, external calls, medical advice or invented records.
-import {dayKey,shiftDay,validDate,rupees,mins,fmtDay} from './core.js?v=11.0';
+import {dayKey,shiftDay,validDate,rupees,mins,fmtDay} from './core.js?v=12.0';
 const n=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
 const countDays=rows=>new Set(rows.map(r=>r.date)).size;
 const dayCount=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000)+1;
@@ -67,7 +67,7 @@ export function measure(s,key,r,{withRefs=true,filter=''}={}){
 }
 export function metricReport(s,range){return METRICS.map(m=>measure(s,m.key,range,{withRefs:false}))}
 const inquiry=/^(?:how (?:much|many|long)|what (?:was|is|were|are)|show (?:me )?(?:my |the )?|compare |total |average |summari[sz]e |analyse |analyze |report |my )/i;
-function parsePeriod(q,d){
+export function parsePeriod(q,d){
  if(/\b(?:vs\.?|versus|against)\b/i.test(q)&&/\b(?:today|yesterday|month|week|days?|\d{4}-\d{2}-\d{2})\b/i.test(q))throw Error('Choose one date range. The comparison uses the equally long preceding period.');
  const dates=q.match(/\b\d{4}-\d{2}-\d{2}\b/g);
  if(dates?.length===2)return customRange(dates[0],dates[1],d);
@@ -106,5 +106,5 @@ export function metricAnswer(s,question,d=dayKey()){
  if(m.key==='sleep')lines.push('Sleep uses manually recorded check-ins only; device sleep is not combined.');
  if(m.key==='tasks')lines.push('Counts completed tasks by scheduled date; routines and appointments are separate.');
  lines.push('Comparison uses equal-length preceding dates, not necessarily complete activity. '+(a.refs.length>10?'Showing the latest 10 supporting entries. Open Insights for the full evidence.':'Open a supporting entry to verify it.'));
- return {title:m.title,source:'Verified local records',text:lines.join('\n'),recordRefs:a.refs.slice(0,10)};
+ return {title:m.title,source:'Verified local records',text:lines.join('\n'),recordRefs:a.refs.slice(0,10),...(!filter?{queryContext:{keys:[m.key],start:r.start,end:r.end}}:{})};
 }
