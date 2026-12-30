@@ -1,5 +1,5 @@
-import {dayKey,shiftDay,monthKey,validDate,uid,rupees,mins,arrays,normalize,summary,scheduledRoutines} from './core.js?v=14.0';
-import {lifeSnapshot} from './assistant.js?v=14.0';
+import {dayKey,shiftDay,monthKey,validDate,uid,rupees,mins,arrays,normalize,summary,scheduledRoutines} from './core.js?v=15.0';
+import {lifeSnapshot} from './assistant.js?v=15.0';
 const n=x=>typeof x==='number'&&Number.isFinite(x);
 const text=x=>String(x??'');
 const clean=x=>text(x).trim();
@@ -41,7 +41,7 @@ export function dueItems(s,d=dayKey(),days=7){
 export function wellness(s,d=dayKey()){
  const h=recorded(s.hydration,shiftDay(d,-6),d),today=h.filter(x=>x.date===d&&n(x.ml)),meals=recorded(s.meals,shiftDay(d,-6),d),w=recorded(s.wellbeing,shiftDay(d,-6),d).filter(x=>n(x.sleepHours));
  const asleep=w.length?tally(w,'sleepHours')/w.length:null;
- return {hydration:today.length?tally(today,'ml'):null,hydrationDays:new Set(h.filter(x=>n(x.ml)).map(x=>x.date)).size,mealsToday:meals.filter(x=>x.date===d&&x.status!=='Planned').length,plannedMeals:meals.filter(x=>x.date===d&&x.status==='Planned').length,mealsWeek:meals.filter(x=>x.status!=='Planned').length,sleepMean:asleep,sleepDays:w.length}
+ return {hydration:today.length?tally(today,'ml'):null,hydrationDays:new Set(h.filter(x=>n(x.ml)).map(x=>x.date)).size,mealsToday:meals.filter(x=>x.date===d&&x.status==='Logged').length,plannedMeals:meals.filter(x=>x.date===d&&x.status==='Planned').length,mealsWeek:meals.filter(x=>x.status==='Logged').length,sleepMean:asleep,sleepDays:w.length}
 }
 export function personalRecords(s){
  const m=new Map();for(const x of s.workouts||[]){const key=clean(x.exercise||x.name).toLowerCase();if(!key||!n(x.loadKg)||!n(x.reps)||!n(x.sets)||x.loadKg<0||x.reps<1||x.sets<1)continue;const old=m.get(key);if(!old||x.loadKg>old.loadKg||x.loadKg===old.loadKg&&x.reps>old.reps)m.set(key,x)}return [...m.values()].sort((a,b)=>b.loadKg-a.loadKg)

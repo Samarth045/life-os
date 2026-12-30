@@ -61,3 +61,34 @@ export function videoURL(v,embed=false){if(!v||!/^[-\w]{11}$/.test(v.id||''))ret
 export function recipeCatalog(local=[]){const m=new Map(BUILTIN_RECIPES.map(r=>[r.id,r]));for(const r of local){if(r&&typeof r.id==='string'&&typeof r.title==='string'&&MEAL_SLOTS.includes(r.slot)&&r.title.length<=200)m.set(r.id,r)}return [...m.values()]}
 export function importRecipes(local, incoming){const known=new Set(recipeCatalog(local).map(r=>r.id));return [...local,...incoming.filter(r=>{if(known.has(r.id))return false;known.add(r.id);return true})]}
 export function recipeSearch(catalog,slot,query='',filter='all'){const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return catalog.filter(r=>(slot==='All'||r.slot===slot)&&(filter!=='saved'||!!videoURL(r.video))&&(filter!=='favorites'||r.favorite===true)&&words.every(w=>(r.title+' '+r.ingredients+' '+r.method).toLowerCase().includes(w)))}
+
+// Use strict, bounded edits for recipes created in the app; imported source texts are never interpreted as instructions.
+export function personalRecipe(input,id,prior=null){
+ const title=String(input?.title??'').trim(),slot=String(input?.slot??''),ingredients=String(input?.ingredients??'').trim(),method=String(input?.method??'').trim(),serve=String(input?.serve??'').trim();
+ if(!title||title.length>200||!MEAL_SLOTS.includes(slot)||(!ingredients&&!method)||ingredients.length>8000||method.length>16000||serve.length>4000)throw Error('Enter a title, meal category and ingredients or instructions within the field limits.');
+ return {...(prior||{}),id,title,slot,ingredients,method,serve,source:prior?.source||'My cookbook'};
+}
+const MAIN_MEALS=['Breakfast','Lunch','Dinner'];
+export function mealCoverage(meals,date){
+ const rows=(meals||[]).filter(x=>x.date===date),logged=rows.filter(x=>x.status==='Logged'),planned=rows.filter(x=>x.status==='Planned');
+ const done=new Set(logged.map(x=>x.meal));return {logged:logged.length,planned:planned.length,missing:MAIN_MEALS.filter(x=>!done.has(x)),covered:MAIN_MEALS.filter(x=>done.has(x)).length};
+}
+export function recipeAnswer(s,input){
+ const q=String(input??'').trim(),m=q.match(/^(?:(?:find|show|search(?: for)?|suggest|open|look up)\s+(?:me\s+)?(?:a\s+)?(?:some\s+)?(?:recipes?|cookbook)(?:\s+(?:for|with|using|about))?\s*(.*)|(?:recipes?|cookbook)\s*:\s*(.*)|what can i cook(?:\s+for)?\s+(.*))$/i);
+ if(!m)return null;
+ if(s.settings?.scopeWellbeing===false)return {title:'Cookbook context disabled',text:'Open Health → Meals to browse directly, or enable wellbeing context in the assistant settings.',source:'Verified local records'};
+ let terms=(m[1]??m[2]??m[3]??'').trim().replace(/[?!.]+$/,'');let slot='All';
+ const slotMatch=terms.match(/\b(breakfast|lunch|dinner|snacks?|sides?|drinks?)\b/i);
+ if(slotMatch){slot={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snack:'Snack',snacks:'Snack',side:'Other',sides:'Other',drink:'Other',drinks:'Other'}[slotMatch[1].toLowerCase()];terms=terms.replace(slotMatch[0],'').trim().replace(/^(?:for|with|using)\s+|\s+(?:for|with|using)$/gi,'').trim()}
+ const matches=recipeSearch(recipeCatalog(s.recipes||[]),slot,terms,'all'),top=matches.slice(0,6);
+ return {title:matches.length?'Cookbook matches':'No matching recipes',text:matches.length?matches.length+' matching recipe'+(matches.length===1?'':'s')+' in your local cookbook. Open a recipe to view its ingredients, preparation, saved video and meal planning controls. No meals were logged.': 'Try a dish or ingredient name, or import your cookbook in Health → Meals. No recipes were invented.',source:'Verified local records',recordRefs:top.map(r=>({kind:'recipes',id:r.id,title:r.title,label:r.slot+(videoURL(r.video)?' · Saved video':'')}))};
+}
+// Copy only reviewed plans, never actual intake or recorded nutrition.
+export function copyMealPlans(meals,from,to,idFactory){
+ if(from===to)return [];
+ const key=r=>[r.meal,String(r.name||'').trim().toLowerCase()].join('|'),existing=new Set(meals.filter(r=>r.date===to).map(key)),added=[];
+ for(const r of meals.filter(r=>r.date===from&&r.status==='Planned')){
+  const k=key(r);if(existing.has(k))continue;existing.add(k);added.push({id:idFactory(),date:to,meal:r.meal,name:r.name,status:'Planned',notes:r.notes||'',...(r.recipeId?{recipeId:r.recipeId}:{})});
+ }
+ return added;
+}

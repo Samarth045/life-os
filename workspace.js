@@ -1,6 +1,6 @@
 // Reviewable local setup, evidence search and daily coverage. No device/cloud APIs.
-import {dayKey,shiftDay,validDate,uid,scheduledRoutines,rupees,mins} from './core.js?v=14.0';
-import {searchIndex} from './experience.js?v=14.0';
+import {dayKey,shiftDay,validDate,uid,scheduledRoutines,rupees,mins} from './core.js?v=15.0';
+import {searchIndex} from './experience.js?v=15.0';
 const text=x=>String(x??'').trim();
 const lower=x=>text(x).toLowerCase();
 const nonnegative=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
@@ -35,17 +35,17 @@ export function setupDraft(s,{name,role,city,diet,weeklyStudyHours,keys=[]},date
 }
 // Groups apply to both direct record search and daily journal. No inference about missing data.
 export const RECORD_GROUPS=[
- ['all','All records',null],['plan','Plan & commitments',['tasks','routines','appointments','inbox']],['learning','Learning & career',['study','milestones','skills','career','flashcards','certifications','chapters','reviewLogs']],['fitness','Fitness',['workouts','weights','exercises']],['wellbeing','Wellbeing',['wellbeing','deviceLogs']],['nutrition','Food & water',['hydration','meals']],['care','Personal care',['care','products','photos']],['finance','Money',['transactions','accounts','budgets','obligations']],['life','Personal life',['journal','memory','goals','decisions','bikeLogs']]
+ ['all','All records',null],['plan','Plan & commitments',['tasks','routines','appointments','inbox']],['learning','Learning & career',['study','milestones','skills','career','flashcards','certifications','chapters','reviewLogs']],['fitness','Fitness',['workouts','weights','exercises']],['wellbeing','Wellbeing',['wellbeing','deviceLogs']],['nutrition','Food & water',['hydration','meals','recipes']],['care','Personal care',['care','products','photos']],['finance','Money',['transactions','accounts','budgets','obligations']],['life','Personal life',['journal','memory','goals','decisions','bikeLogs']]
 ];
 const groups=new Map(RECORD_GROUPS.map(([id,label,kinds])=>[id,{label,kinds}]));
 export function evidenceSearch(index,q,{group='all',period='all',date=dayKey(),limit=35,scopeFinance=true,scopeWellbeing=true}={}){
  const g=groups.get(group)||groups.get('all'),lowerDate=period==='7'?shiftDay(date,-6):period==='30'?shiftDay(date,-29):period==='today'?date:null;
- const sensitive=new Set(['wellbeing','deviceLogs','weights','workouts','hydration','meals','photos','care','products','exercises']);
+ const sensitive=new Set(['wellbeing','deviceLogs','weights','workouts','hydration','meals','recipes','photos','care','products','exercises']);
  const money=new Set(['transactions','accounts','budgets','obligations','goals','bikeLogs']);
  const allowed=index.filter(x=>(!g.kinds||g.kinds.includes(x.kind))&&(scopeFinance||!money.has(x.kind))&&(scopeWellbeing||!sensitive.has(x.kind))&&(!lowerDate||(validDate(x.date)&&x.date>=lowerDate&&x.date<=date)));
  const query=text(q),words=[...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[])];
  if(query&&!words.length)return {hits:[],count:0,filtered:allowed.length};
- if(!query){const sorted=[...allowed].sort((a,b)=>String(b.date).localeCompare(String(a.date)));return {hits:sorted.slice(0,limit).map(({corpus,titleText,...x})=>x),count:sorted.length,filtered:allowed.length}}
+ if(!query){const sorted=allowed.filter(x=>!(x.kind==='recipes'&&x.id.startsWith('original-'))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return {hits:sorted.slice(0,limit).map(({corpus,titleText,...x})=>x),count:sorted.length,filtered:allowed.length}}
  // Exact all-term matches, ranked by existing title/corpus scoring. Count accurate before slicing.
  const matching=allowed.filter(x=>words.every(w=>x.titleText.includes(w)||x.corpus.includes(w)||String(x.date).includes(w)||x.label.toLowerCase().includes(w)));
  return {hits:searchIndex(matching,query,limit),count:matching.length,filtered:allowed.length};
@@ -54,7 +54,7 @@ export const PULSE_GROUPS=[
  ['plan','Plan','calendar'],['learning','Study','learn'],['fitness','Fitness','dumbbell'],['wellbeing','Wellbeing','health'],['nutrition','Food / water','care'],['care','Care','care'],['finance','Money','money'],['life','Personal','book']
 ];
 const dayCollections={learning:['study','reviewLogs'],fitness:['workouts','weights'],wellbeing:['wellbeing','deviceLogs'],nutrition:['hydration','meals'],care:['care','photos'],finance:['transactions'],life:['journal','decisions','bikeLogs']};
-const actual=(key,x)=>key!=='meals'||x.status!=='Planned';
+const actual=(key,x)=>key!=='meals'||x.status==='Logged';
 export function pulseWeek(s,end=dayKey(),days=7){
  if(!validDate(end)||![7,14,30].includes(days))throw Error('Choose a supported date range.');
  const dates=Array.from({length:days},(_,i)=>shiftDay(end,i-days+1));

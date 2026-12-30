@@ -1,5 +1,5 @@
 // Auditable local analytics. No inference, external calls, medical advice or invented records.
-import {dayKey,shiftDay,validDate,rupees,mins,fmtDay} from './core.js?v=14.0';
+import {dayKey,shiftDay,validDate,rupees,mins,fmtDay} from './core.js?v=15.0';
 const n=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
 const countDays=rows=>new Set(rows.map(r=>r.date)).size;
 const dayCount=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000)+1;
@@ -43,7 +43,7 @@ function sample(s,m,start,end,{withRefs=true,filter=''}={}){
  let rows=inRange(s[m.kind],start,end);
  if(m.key==='money')rows=rows.filter(r=>r.type==='expense');
  if(filter){const words=filter.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];rows=rows.filter(r=>{const hay=(m.key==='money'?String(r.category||'')+' '+String(r.description||''):String(r.topic||'')).toLowerCase();return words.every(w=>hay.includes(w))})}
- if(m.key==='meals')rows=rows.filter(r=>r.status!=='Planned');
+ if(m.key==='meals')rows=rows.filter(r=>r.status==='Logged');
  if(m.key==='tasks')rows=rows.filter(r=>r.status==='done');
  const invalid=m.field?rows.filter(r=>!n(r[m.field])||(m.key==='money'&&!Number.isSafeInteger(r.amount))||(m.key==='sleep'&&r.sleepHours>24)||(m.key==='steps'&&!Number.isSafeInteger(r.steps))):[];
  const bad=new Set(invalid);rows=rows.filter(r=>!bad.has(r));

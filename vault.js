@@ -1,17 +1,17 @@
 // Recovery and data integrity. No network calls. The primary database retains its v1 name.
-import {arrays,normalize,emptyState,uid} from './core.js?v=14.0';
+import {VERSION,arrays,normalize,emptyState,uid} from './core.js?v=15.0';
 export const MAX_BACKUP_BYTES=100*1024*1024,MAX_CHECKPOINT_BYTES=30*1024*1024;
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 export const countRecords=s=>arrays.reduce((n,k)=>n+(Array.isArray(s?.[k])?s[k].length:0),0);
 export const bytesOf=s=>encoder.encode(JSON.stringify(s)).byteLength;
 export function strictState(raw){
- if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Number.isInteger(raw.version)||raw.version<1||raw.version>4||!raw.profile||typeof raw.profile!=='object'||Array.isArray(raw.profile))throw Error('Invalid or newer Life OS workspace. No data was changed.');
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Number.isInteger(raw.version)||raw.version<1||raw.version>VERSION||!raw.profile||typeof raw.profile!=='object'||Array.isArray(raw.profile))throw Error('Invalid or newer Life OS workspace. No data was changed.');
  for(const k of arrays)if(raw[k]!==undefined&&(!Array.isArray(raw[k])||raw[k].some(x=>!x||typeof x!=='object'||Array.isArray(x))))throw Error('Invalid records in '+k+'. No data was changed.');
  if(raw.checkins!==undefined&&(!raw.checkins||typeof raw.checkins!=='object'||Array.isArray(raw.checkins)))throw Error('Invalid routine records.');
  for(const p of raw.photos||[])if(typeof p.data!=='string'||!/^data:image\/(jpeg|png|webp|gif);base64,/i.test(p.data))throw Error('Unsupported image in backup.');
  return normalize(raw);
 }
-export function summarizeVault(s){return {records:countRecords(s),photos:s.photos.length,transactions:s.transactions.length,study:s.study.length,tasks:s.tasks.length,bytes:bytesOf(s)}}
+export function summarizeVault(s){return {records:countRecords(s),photos:s.photos.length,transactions:s.transactions.length,study:s.study.length,tasks:s.tasks.length,recipes:s.recipes.length,bytes:bytesOf(s)}}
 export function nextCheckpoint(history,prior,reason,now=new Date().toISOString(),verifiedCurrent=false){
  const h=Array.isArray(history)&&history.every(x=>x&&x.state&&typeof x.created==='string')?history:[],day=now.slice(0,10);
  if(!prior||(!countRecords(prior)&&!prior.profile?.name)||(!reason&&h.some(x=>x.created.slice(0,10)===day)))return h;

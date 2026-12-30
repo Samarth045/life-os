@@ -1,6 +1,6 @@
-import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=14.0';
-import {emptyState} from './core.js?v=14.0';
-import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=14.0';
+import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=15.0';
+import {emptyState} from './core.js?v=15.0';
+import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=15.0';
 // Version 2 prevents older application versions opening and overwriting protected workspaces.
 // The object store and existing record keys are retained; encryption is an explicit migration.
 const KEYS=['life','vault-meta','vault-history','vault-folder','life-encrypted'],sessions=new WeakMap();
@@ -31,8 +31,8 @@ export async function commitWorkspace(db,state,expectedRevision,reason=''){
  const history=nextCheckpoint(prior.history,prior.state,reason,new Date().toISOString(),prior.meta.backedRevision===prior.meta.revision),revision=expectedRevision+1,box=prior.protected?await sealDevice(next,history,sessions.get(db),raw['life-encrypted'].salt,revision):null;
  return writeCAS(db,expectedRevision,prior.protected,(o,meta)=>{const updated={...meta,revision,savedAt:new Date().toISOString()};if(box){o.put(box,'life-encrypted');o.delete('life');o.delete('vault-history')}else{o.put(next,'life');o.put(history,'vault-history')}o.put(updated,'vault-meta');return {meta:updated,history}});
 }
-export function updateVaultMetadata(db,patch,folderAction){
- return new Promise((resolve,reject)=>{const t=db.transaction('state','readwrite'),o=t.objectStore('state');let next,failure;const r=o.get('vault-meta');r.onsuccess=()=>{try{next={...readVaultMetadata(r.result),...patch};o.put(next,'vault-meta');if(folderAction===null)o.delete('vault-folder');else if(folderAction!==undefined)o.put(folderAction,'vault-folder')}catch(err){failure=txError(t,err)}};t.oncomplete=()=>resolve(next);t.onerror=()=>reject(failure||t.error);t.onabort=()=>reject(failure||t.error||Error('Metadata write aborted'))});
+export function updateVaultMetadata(db,patch,folderAction,expectedRevision){
+ return new Promise((resolve,reject)=>{const t=db.transaction('state','readwrite'),o=t.objectStore('state');let next,failure;const r=o.get('vault-meta');r.onsuccess=()=>{try{const current=readVaultMetadata(r.result);if(expectedRevision!==undefined&&current.revision!==expectedRevision)throw Error('Workspace changed in another tab. Reload before saving so neither copy is overwritten.');next={...current,...patch,revision:current.revision};o.put(next,'vault-meta');if(folderAction===null)o.delete('vault-folder');else if(folderAction!==undefined)o.put(folderAction,'vault-folder')}catch(err){failure=txError(t,err)}};t.oncomplete=()=>resolve(next);t.onerror=()=>reject(failure||t.error);t.onabort=()=>reject(failure||t.error||Error('Metadata write aborted'))});
 }
 export async function clearRecoveryHistory(db,expectedRevision){
  const raw=await readRaw(db),prior=await unpack(db,raw);if(prior.locked)throw Error('Unlock before clearing recovery points.');if(expectedRevision!==undefined&&expectedRevision!==prior.meta.revision)throw Error('Workspace changed in another tab. Reload before clearing recovery points.');const revision=prior.meta.revision+1,box=prior.protected?await sealDevice(prior.state,[],sessions.get(db),raw['life-encrypted'].salt,revision):null;

@@ -1,4 +1,5 @@
-import {dayKey,shiftDay,validDate,scheduledRoutines,normalizeReminder,REVIEW_KEYS} from './core.js?v=14.0';
+import {mealCoverage} from './recipes.js?v=15.0';
+import {dayKey,shiftDay,validDate,scheduledRoutines,normalizeReminder,REVIEW_KEYS} from './core.js?v=15.0';
 const num=x=>typeof x==='number'&&Number.isFinite(x);
 export const REVIEW_ITEMS=[
  ['plan','Today’s plan','calendar','Open task or routine'],
@@ -16,11 +17,11 @@ export function reviewStatus(s,date=dayKey()){
  const prefs=normalizeReminder(s.settings?.reminder);
  const check=(k,p=()=>true)=>(s[k]||[]).filter(r=>r.date===date&&p(r)).length;
  const open=(s.tasks||[]).filter(t=>t.date===date&&t.status!=='done').length+scheduledRoutines(s,date).filter(r=>!s.checkins[date]?.[r.id]).length+(s.appointments||[]).filter(a=>a.date===date&&!['Complete','Cancelled'].includes(a.status)).length;
- const counts={water:check('hydration',r=>num(r.ml)&&r.ml>0),wellbeing:check('wellbeing',r=>num(r.sleepHours)||num(r.energy)||!!r.mood||!!String(r.notes||'').trim()),payments:check('transactions'),study:check('study',r=>num(r.minutes)&&r.minutes>0),training:check('workouts'),meals:check('meals',r=>r.status!=='Planned'),care:check('care'),journal:check('journal')};
+ const coverage=mealCoverage(s.meals,date);const counts={water:check('hydration',r=>num(r.ml)&&r.ml>0),wellbeing:check('wellbeing',r=>num(r.sleepHours)||num(r.energy)||!!r.mood||!!String(r.notes||'').trim()),payments:check('transactions'),study:check('study',r=>num(r.minutes)&&r.minutes>0),training:check('workouts'),meals:coverage.logged,care:check('care'),journal:check('journal')};
  const rows=REVIEW_ITEMS.filter(x=>prefs.keys.includes(x[0])).map(([key,title,icon,empty])=>{
   const reviewed=(s.dailyReviews||[]).some(r=>r.date===date&&r.key===key&&r.status==='reviewed');
-  const count=key==='plan'?open:counts[key]||0,complete=key==='payments'?false:key==='plan'?open===0:count>0;
-  return {key,title,icon,count,reviewed,complete,needs:!complete&&!reviewed,detail:reviewed?'Reviewed · no additional entry required':key==='plan'?(open?open+' open planned item'+(open===1?'':'s'):'No open planned items'):key==='payments'?count+' ledger '+(count===1?'entry':'entries')+' · confirm nothing was missed':count?count+' recorded '+(count===1?'entry':'entries'):empty};
+  const count=key==='plan'?open:counts[key]||0,complete=key==='payments'?false:key==='plan'?open===0:key==='meals'?coverage.missing.length===0:count>0;
+  return {key,title,icon,count,reviewed,complete,needs:!complete&&!reviewed,detail:reviewed?'Reviewed · no additional entry required':key==='plan'?(open?open+' open planned item'+(open===1?'':'s'):'No open planned items'):key==='meals'?(coverage.missing.length?'Review '+coverage.missing.join(', ')+' · '+count+' logged':'Breakfast, lunch and dinner recorded'):key==='payments'?count+' ledger '+(count===1?'entry':'entries')+' · confirm nothing was missed':count?count+' recorded '+(count===1?'entry':'entries'):empty};
  });
  return {date,rows,missing:rows.filter(x=>x.needs).length,total:rows.length};
 }
