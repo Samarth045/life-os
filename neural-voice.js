@@ -1,10 +1,10 @@
-import {plainSpeech} from './speech-audio.js?v=16.0';
+import {plainSpeech} from './speech-audio.js?v=16.1';
 export class NeuralVoice{
  constructor(change){this.onChange=change;this.state='idle';this.message='Optional neural voice not loaded';this.worker=null;this.ctx=null;this.source=null;this.buffer=null;this.acceptAudio=false;this.run=0}
  set(state,message){this.state=state;this.message=message;this.onChange()}
  load(){
   this.unload();try{
-   const worker=this.worker=new Worker(new URL('./tts-worker.js?v=16.0',import.meta.url),{type:'module'});
+   const worker=this.worker=new Worker(new URL('./tts-worker.js?v=16.1',import.meta.url),{type:'module'});
    worker.onmessage=({data:m})=>{
     if(this.worker!==worker)return;
     if(m.state==='audio'){

@@ -1,4 +1,4 @@
-import {speechPlan,joinSpeechWav,parseWav} from './speech-audio.js?v=16.0';
+import {speechPlan,joinSpeechWav,parseWav} from './speech-audio.js?v=16.1';
 // Optional, explicit GroqCloud connection through a personal authenticated Worker.
 // No persistent credentials, uploads, telemetry, remote tools, prompt logging, or retries.
 export const CLOUD_MODELS=Object.freeze({chat:'openai/gpt-oss-120b',stt:'whisper-large-v3-turbo',tts:'canopylabs/orpheus-v1-english',voice:'troy'});
@@ -15,7 +15,7 @@ export class CloudRequestError extends Error{constructor(message,status=0){super
 export function gatewayError(response){const code=response.headers.get('X-Life-OS-Error');if(code==='gateway-auth')return 'Gateway access token rejected. Check LIFE_OS_TOKEN in your Worker secrets.';if(code==='gateway-config')return 'Gateway is missing secrets. Set GROQ_API_KEY and LIFE_OS_TOKEN in Cloudflare.';if(code==='groq-http-401')return 'Groq rejected the server-side API key. Replace GROQ_API_KEY in your Worker.';if(code==='groq-unreachable')return 'Your gateway could not reach Groq. Try later or use the offline assistant.';return cloudStatus(response.status)}
 export function cloudPrompt(text,{voice=false}={}){
  const q=bounded(text,CLOUD_LIMITS.question,'Question');
- return {model:CLOUD_MODELS.chat,messages:[{role:'system',content:SYS+(voice?' For speech, respond in natural conversational English, like a warm personal assistant. Use two to four short spoken sentences, at most 400 characters. Use contractions and ordinary punctuation. Avoid markdown, stage directions, lists, emojis and repetitive greetings. Give a direct answer without filler.':' Keep the response concise and useful.')},{role:'user',content:q}],reasoning_effort:voice?'low':'medium',max_completion_tokens:voice?700:1800,temperature:.25,stream:false};
+ return {model:CLOUD_MODELS.chat,messages:[{role:'system',content:SYS+(voice?' For speech, reply in natural conversational English with a warm, calm, responsive tone. Answer directly in one or two complete short sentences, ideally under 190 characters, and at most 400 characters for a complex question. Use contractions, clear phrasing and natural punctuation. Do not include markdown, stage directions, lists, emojis, repetitive greetings or artificial vocal effects. Use plain spoken language; if a long answer is required, give the useful takeaway first.':' Keep the response concise and useful.')},{role:'user',content:q}],reasoning_effort:voice?'low':'medium',max_completion_tokens:voice?700:1800,temperature:.25,stream:false};
 }
 export function speechText(text){return bounded(text,CLOUD_LIMITS.speech,'Speech text')}
 export function speechExcerpt(s){const t=trim(s).replace(/\s+/g,' ');if(t.length<=CLOUD_LIMITS.speech)return t;const chunk=t.slice(0,CLOUD_LIMITS.speech-1),cut=chunk.lastIndexOf(' ');return (cut>80?chunk.slice(0,cut):chunk)+'…'}
@@ -83,7 +83,7 @@ export class CloudSession{
   await parseWav(r);return r.type==='audio/wav'?r:new Blob([r],{type:'audio/wav'});
  }
  async speak(input){return this.#speech(input)}
- async speakLong(input,onProgress=()=>{}){
+ async speakLong(input,onProgress=()=>{},onClip=()=>{}){
   if(!this.connected)throw Error('Connect your own Groq account or private gateway first.');
   if(this.busy)throw Error('Finish or cancel the current request.');
   const parts=speechPlan(input);if(parts.length>this.remainingCalls)throw Error('Not enough local request allowance for this voice reply. Try a shorter text, wait, or use the offline assistant.');
@@ -91,7 +91,7 @@ export class CloudSession{
   try{
    for(let i=0;i<parts.length;i++){
     if(this.#batch!==batch)throw Error('Cloud speech cancelled.');
-    onProgress(i+1,parts.length);clips.push(await this.#speech(parts[i],batch));
+    onProgress(i+1,parts.length);const clip=await this.#speech(parts[i],batch);if(this.#batch!==batch)throw Error('Cloud speech cancelled.');clips.push(clip);await onClip(clip,i+1,parts.length);
    }
    if(this.#batch!==batch)throw Error('Cloud speech cancelled.');
    const output=await joinSpeechWav(clips);
