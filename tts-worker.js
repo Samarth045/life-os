@@ -3,7 +3,7 @@
 import {prepareLocalWasm} from './wasm-loader.js';
 import {env} from './vendor/whisper/transformers.min.js';
 import {KokoroTTS} from './vendor/kokoro/kokoro.js';
-import {splitSpeech} from './speech-audio.js?v=19.3';
+import {splitSpeech} from './speech-audio.js?v=19.4';
 
 env.allowLocalModels=false;
 env.allowRemoteModels=true;

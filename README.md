@@ -208,3 +208,12 @@ Online Orpheus speech takes priority when connected, eligible and approved. Priv
 ### 19.3 — Context-aware answers and iPhone audio recovery
 
 Recipe questions now resolve against the current cookbook and the last actual recipe references in the conversation. Named dishes return ingredients and preparation; ambiguous follow-ups ask for a dish instead of returning unrelated tracker summaries. General knowledge uses connected, explicitly reviewed Groq requests or an enabled on-device language model, not a dashboard fallback. The optional local model is chosen according to browser capability (Qwen with WebGPU; smaller CPU model otherwise, with explicit download disclosure). General answers are labeled unverified. The assistant shows which mode is actually available and offers a retry after setup. Local neural audio is unlocked on the user gesture even while the model loads, and completed audio can use a local WAV media player if Web Audio is suspended. No audio data or credentials are persisted by this change.
+
+### 19.4 — AI and speech reliability audit
+
+- Keeps ordinary typed chat usable during slow speech-model initialization. Private speech recognition and online microphone capture have bounded permission, initialization, stop and transcription waits; cancellation releases microphone tracks and ignores late callbacks.
+- Online multi-segment voice failure clears unfinished playback and offers the private Kokoro neural voice explicitly; no silent switch to the device synthesizer.
+- Handles more natural general question phrasings while keeping tracker questions and first-person questions local unless separately reviewed. A simple greeting needs no online request.
+- Reports actual connection/model availability, request allowance and microphone/audio states in Assistant tools → System check. Saved encrypted connections can be rechecked on a restored network.
+- Retains existing schema, database, model caches and encrypted recovery format. Versioned shell retains the previous release. No billing or new provider.
+- Automated results: 293 tests, including 8 additional regressions. Physical iPhone playback, microphone permissions, cloud authentication and account quotas require device/account verification.

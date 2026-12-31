@@ -1,9 +1,9 @@
 // Life OS 19 review-first intelligence, no network or record mutations.
-import {dayKey,shiftDay,validDate,uid,mins,rupees,normalizeKitchen} from './core.js?v=19.3';
-import {privateVoiceEligible} from './human-speech.js?v=19.3';
-import {recipeCatalog,MEAL_SLOTS} from './recipes.js?v=19.3';
-import {kitchenStock} from './personal-os.js?v=19.3';
-import {backupHealth,strictState,bytesOf} from './vault.js?v=19.3';
+import {dayKey,shiftDay,validDate,uid,mins,rupees,normalizeKitchen} from './core.js?v=19.4';
+import {privateVoiceEligible} from './human-speech.js?v=19.4';
+import {recipeCatalog,MEAL_SLOTS} from './recipes.js?v=19.4';
+import {kitchenStock} from './personal-os.js?v=19.4';
+import {backupHealth,strictState,bytesOf} from './vault.js?v=19.4';
 const str=x=>String(x??'').trim();
 // Reject apparent credentials before saving or transmitting chat. This is a guardrail, not a DLP classifier.
 export function hasSecret(text){return /\b(?:gsk_|sk-(?:proj-)?|ghp_|github_pat_|xox[baprs]-|AKIA|ASIA)[a-z0-9_-]{12,}|-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|\b(?:password|passphrase|otp|pin|api[_ -]?key|access[_ -]?token|secret)\s*[:=]\s*\S{4,}/i.test(str(text))}
@@ -28,8 +28,8 @@ export function memoryFollowup(s,q,chat=[]){
  const refs=last.recordRefs.filter(x=>x.kind==='memory'),rows=(s.memory||[]).filter(x=>refs.some(r=>r.id===x.id));
  return {title:'Continuing from saved memory',text:rows.length?rows.map(x=>x.title+' — '+x.notes).join('\n'):'Those memories are no longer in your workspace.',source:'Verified local records',recordRefs:rows.map(x=>({kind:'memory',id:x.id,title:x.title,label:'Saved memory'}))};
 }
-export {kitchenPreferences,kitchenRank} from './kitchen-prefs.js?v=19.3';
-import {kitchenRank} from './kitchen-prefs.js?v=19.3';
+export {kitchenPreferences,kitchenRank} from './kitchen-prefs.js?v=19.4';
+import {kitchenRank} from './kitchen-prefs.js?v=19.4';
 export function kitchenPicks(s,slot='All',today=dayKey()){
  if(slot!=='All'&&!MEAL_SLOTS.includes(slot))throw Error('Unknown meal category');
  return recipeCatalog(s.recipes||[]).filter(r=>slot==='All'||r.slot===slot).map(r=>({r,rank:kitchenRank(r,s.settings?.kitchenPrefs),stock:kitchenStock(s,r,today)})).filter(x=>x.rank!==null).sort((a,b)=>b.rank+(b.r.favorite?4:0)+b.stock.available/Math.max(1,b.stock.items.length)-a.rank-(a.r.favorite?4:0)-a.stock.available/Math.max(1,a.stock.items.length)||a.r.title.localeCompare(b.r.title)).slice(0,8);

@@ -1,4 +1,4 @@
-import {plainSpeech,splitSpeech} from './speech-audio.js?v=19.3';
+import {plainSpeech,splitSpeech} from './speech-audio.js?v=19.4';
 export function localVoices(synth=globalThis.speechSynthesis){
  return (synth?.getVoices?.()||[]).filter(v=>v.localService===true);
 }
@@ -17,17 +17,28 @@ export function supportsNativeLocal(){
  const C=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
  return !!(C&&typeof C.available==='function'&&typeof C.install==='function'&&'processLocally' in C.prototype);
 }
+export const INPUT_DEADLINES=Object.freeze({load:90000,loadTotal:300000,permission:30000,transcribing:60000});
 export class PrivateVoice{
- constructor(change=()=>{},transcript=()=>{}){this.onChange=change;this.onTranscript=transcript;this.state='idle';this.message='Voice model not loaded';this.progress=0;this.kind='english';this.worker=null;this.recorder=null;this.stream=null;this.context=null;this.native=null;this.timer=null;this.speaking=false;this.recorded=0;this.localNative=false;this.chunks=[];this.captureRun=0;this.loadRun=0;this.speechRun=0;this.utterance=null;this.playbackTimer=null;this.playbackStatus='idle';this.playbackMessage='';}
- set(state,message,progress){this.state=state;this.message=message;if(Number.isFinite(progress))this.progress=progress;this.onChange(this)}
+ constructor(change=()=>{},transcript=()=>{},deadlines=INPUT_DEADLINES){this.deadlines=deadlines;this.inputWatchdog=null;this.inputTotal=null;this.onChange=change;this.onTranscript=transcript;this.state='idle';this.message='Voice model not loaded';this.progress=0;this.kind='english';this.worker=null;this.recorder=null;this.stream=null;this.context=null;this.native=null;this.timer=null;this.speaking=false;this.recorded=0;this.localNative=false;this.chunks=[];this.captureRun=0;this.loadRun=0;this.speechRun=0;this.utterance=null;this.playbackTimer=null;this.playbackStatus='idle';this.playbackMessage='';}
+ clearInputDeadlines(){clearTimeout(this.inputWatchdog);clearTimeout(this.inputTotal);this.inputWatchdog=this.inputTotal=null}
+ inputTimeout(state){if(this.state!==state)return;this.unload();this.set('error',state==='loading'?'Voice model download or initialization timed out. Retry on Wi-Fi.':state==='permission'?'Microphone permission timed out. Try again or type.':'Voice transcription timed out. Retry with a shorter recording or type.')}
+ set(state,message,progress){
+  const previous=this.state;clearTimeout(this.inputWatchdog);this.inputWatchdog=null;
+  if(previous!==state){clearTimeout(this.inputTotal);this.inputTotal=null}
+  if(state==='loading'||state==='permission'||state==='transcribing'){
+   this.inputWatchdog=setTimeout(()=>this.inputTimeout(state),this.deadlines[state]);this.inputWatchdog?.unref?.();
+   if(state==='loading'&&!this.inputTotal){this.inputTotal=setTimeout(()=>this.inputTimeout(state),this.deadlines.loadTotal);this.inputTotal?.unref?.()}
+  }
+  this.state=state;this.message=message;if(Number.isFinite(progress))this.progress=progress;this.onChange(this)
+ }
  async load(kind='english'){
   this.unload();const run=++this.loadRun;this.kind=kind;this.progress=0;this.localNative=false;
   if(!supportsAudioDecode()){this.set('error','Local audio decoding is not supported by this browser. Use typed input.');return}
   if(!globalThis.Worker){this.set('error','This browser cannot start a local speech worker.');return}
   try{
-   this.worker=new Worker(new URL('./voice-worker.js?v=19.3',import.meta.url),{type:'module'});
-   const worker=this.worker;this.worker.onmessage=({data:m})=>{if(this.worker!==worker||run!==this.loadRun)return;if(m.state==='transcript'){this.set('ready',m.text?'Transcript ready for review':'No speech recognized. Try again.');if(m.text)this.onTranscript(m.text);return}this.set(m.state,m.text,m.progress);};
-   this.worker.onerror=()=>{if(this.worker!==worker||run!==this.loadRun)return;this.worker?.terminate();this.worker=null;this.set('error','Could not start the local speech runtime. Typed input remains available.')};
+   this.worker=new Worker(new URL('./voice-worker.js?v=19.4',import.meta.url),{type:'module'});
+   const worker=this.worker;this.worker.onmessage=({data:m})=>{if(this.worker!==worker||run!==this.loadRun)return;if(m.state==='transcript'){if(this.state!=='transcribing')return;this.set('ready',m.text?'Transcript ready for review':'No speech recognized. Try again.');if(m.text)this.onTranscript(m.text);return}if(m.state==='error'){this.unload();this.set('error',String(m.text||'Voice model unavailable.'));return}if((m.state==='loading'||m.state==='ready')&&this.state!=='loading')return;if(m.state==='transcribing'&&this.state!=='transcribing')return;this.set(m.state,m.text,m.progress);};
+   this.worker.onerror=()=>{if(this.worker!==worker||run!==this.loadRun)return;this.unload();this.set('error','Could not start the local speech runtime. Typed input remains available.')};
    this.set('loading','Starting speech model…',0);this.worker.postMessage({type:'load',model:kind});
   }catch(e){this.set('error',String(e.message||'Unable to start local speech engine.'))}
  }
@@ -68,11 +79,11 @@ export class PrivateVoice{
   try{this.stopPlayback();const C=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;const r=new C();r.processLocally=true;if(r.processLocally!==true)throw Error('Local speech could not be enforced.');r.lang=this.lang||'en-IN';r.interimResults=false;r.continuous=false;this.native=r;
    r.onresult=ev=>{if(!active()||this.native!==r)return;const t=Array.from(ev.results).map(x=>x[0]?.transcript||'').join(' ').trim();if(t)this.onTranscript(t);this.message=t?'Transcript ready for review':'No speech recognized.'};
    r.onerror=()=>{if(active()&&this.native===r){this.cleanupCapture();this.set('ready','Device-local recognition did not complete. Try Whisper or typing.')}};
-   r.onend=()=>{if(!active()||this.native!==r)return;clearTimeout(this.timer);this.timer=null;this.native=null;if(this.state==='recording'||this.state==='permission')this.set('ready',this.message.includes('Listening')?'Speech recognition ended.':this.message)};
+   r.onend=()=>{if(!active()||this.native!==r)return;clearTimeout(this.timer);this.timer=null;this.native=null;if(['recording','permission','transcribing'].includes(this.state))this.set('ready',/Listening|Finishing/.test(this.message)?'Speech recognition ended.':this.message)};
    this.set('recording','Listening with device-local speech…');r.start();this.timer=setTimeout(()=>{if(active())this.stop()},30000);
   }catch(e){if(active()){this.cleanupCapture();this.set('ready','Device-local recognition unavailable. Use Whisper or typed input.')}}
  }
- stop(){clearInterval(this.timer);clearTimeout(this.timer);this.timer=null;if(this.native){try{this.native.stop()}catch{this.cleanupCapture();this.set('ready','Could not finish recording. Try again.')}return}if(this.recorder?.state==='recording'){try{this.set('transcribing','Preparing audio locally…');this.recorder.stop();this.stream?.getTracks().forEach(t=>t.stop())}catch{this.cleanupCapture();this.set('ready','Could not finish recording. Try again.')}}}
+ stop(){clearInterval(this.timer);clearTimeout(this.timer);this.timer=null;if(this.native){try{this.set('transcribing','Finishing local recognition…');this.native.stop()}catch{this.cleanupCapture();this.set('ready','Could not finish recording. Try again.')}return}if(this.recorder?.state==='recording'){try{this.set('transcribing','Preparing audio locally…');this.recorder.stop();this.stream?.getTracks().forEach(t=>t.stop())}catch{this.cleanupCapture();this.set('ready','Could not finish recording. Try again.')}}}
 
  async transcribeFile(file){
   if(!file||!this.worker||this.localNative||this.state!=='ready')return;
@@ -94,7 +105,7 @@ export class PrivateVoice{
  }
  cleanupCapture(){this.captureRun++;clearInterval(this.timer);clearTimeout(this.timer);this.timer=null;if(this.native){const r=this.native;this.native=null;r.onresult=r.onerror=r.onend=null;try{r.abort()}catch(_){}}if(this.recorder){this.recorder.onstop=null;try{if(this.recorder.state==='recording')this.recorder.stop()}catch(_){}this.recorder=null}this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.chunks=[];this.context?.close().catch(()=>{});this.context=null;}
  cancelCapture(){this.cleanupCapture();if(this.state==='transcribing'){this.worker?.terminate();this.worker=null;this.set('idle','Transcription cancelled. No audio saved.',0);return}if(this.state==='recording'||this.state==='permission')this.set(this.worker||this.localNative?'ready':'idle','Recording cancelled. No audio saved.')}
- unload(){this.loadRun++;this.cleanupCapture();this.worker?.terminate();this.worker=null;this.localNative=false;this.set('idle','Voice model not loaded',0)}
+ unload(){this.clearInputDeadlines();this.loadRun++;this.cleanupCapture();this.worker?.terminate();this.worker=null;this.localNative=false;this.set('idle','Voice model not loaded',0)}
  speak(text,voiceURI='',rate=1){
   const synth=globalThis.speechSynthesis,V=globalThis.SpeechSynthesisUtterance,v=chooseLocalVoice(localVoices(synth),voiceURI);
   if(!synth||!V||!v){this.playbackStatus='error';this.playbackMessage='No verified offline device voice available. Text remains visible.';this.onChange(this);return false}

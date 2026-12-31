@@ -1,4 +1,4 @@
-import {speechPlan,joinSpeechWav,parseWav} from './speech-audio.js?v=19.3';
+import {speechPlan,joinSpeechWav,parseWav} from './speech-audio.js?v=19.4';
 // Optional, explicit GroqCloud connection through a personal authenticated Worker.
 // No persistent credentials, uploads, telemetry, remote tools, prompt logging, or retries.
 export const CLOUD_MODELS=Object.freeze({chat:'openai/gpt-oss-120b',stt:'whisper-large-v3-turbo',tts:'canopylabs/orpheus-v1-english',voice:'troy'});
@@ -103,21 +103,22 @@ export class CloudSession{
 // Portable, user-initiated microphone recording, kept in memory until explicit transcribe.
 export function recordType(Media=globalThis.MediaRecorder){return ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>Media?.isTypeSupported?.(t))||''}
 export class CloudCapture{
- constructor(onChange){this.onChange=onChange;this.state='idle';this.stream=null;this.recorder=null;this.timer=null;this.blob=null;this.run=0}
+ constructor(onChange,deadlines={permission:30000,stopping:10000}){this.onChange=onChange;this.deadlines=deadlines;this.watchdog=null;this.state='idle';this.stream=null;this.recorder=null;this.timer=null;this.blob=null;this.run=0}
+ watch(run,state,ms){clearTimeout(this.watchdog);this.watchdog=setTimeout(()=>{if(run!==this.run||this.state!==state)return;this.clear();this.state='error';this.onChange(state==='permission'?'Microphone permission timed out. Try again or type.':'Recording did not finish. Try again or type.')},ms);this.watchdog?.unref?.()}
  async start(){
-  this.clear();const run=++this.run;this.state='permission';this.onChange();
+  this.clear();const run=++this.run;this.state='permission';this.watch(run,'permission',this.deadlines.permission);this.onChange();
   try{
    if(!navigator.mediaDevices?.getUserMedia||!globalThis.MediaRecorder)throw Error('Microphone recording is unavailable in this browser.');
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1},video:false});
    if(run!==this.run){stream.getTracks().forEach(t=>t.stop());return}
-   this.stream=stream;const type=recordType();const recorder=this.recorder=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream);const parts=[];let bytes=0;
+   clearTimeout(this.watchdog);this.watchdog=null;this.stream=stream;const type=recordType();const recorder=this.recorder=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream);const parts=[];let bytes=0;
    recorder.ondataavailable=e=>{if(run!==this.run)return;bytes+=e.data.size;if(bytes>CLOUD_LIMITS.audioBytes){this.clear();this.state='error';this.onChange('Recording exceeded 4 MB. Try a shorter clip.');return}if(e.data.size)parts.push(e.data)};
    recorder.onerror=()=>{if(run!==this.run)return;this.clear();this.state='error';this.onChange('Microphone recording failed.')};
    recorder.onstop=()=>{if(run!==this.run)return;this.#release();const b=new Blob(parts,{type:recorder.mimeType||parts[0]?.type||type});if(!b.size||b.size>CLOUD_LIMITS.audioBytes){this.state='error';this.onChange('No usable recording. Try again.');return}this.blob=b;this.state='ready';this.onChange()};
    recorder.start(250);this.state='recording';this.timer=setTimeout(()=>this.stop(),CLOUD_LIMITS.recordMs);this.onChange();
   }catch(e){if(run!==this.run)return;this.clear();this.state='error';this.onChange('Microphone unavailable or permission denied. You can still type.')}
  }
- stop(){if(this.recorder?.state==='recording'){this.state='stopping';try{this.recorder.stop();this.onChange()}catch{this.clear();this.state='error';this.onChange('Could not finish recording. Try again.')}}}
- #release(){clearTimeout(this.timer);this.timer=null;this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.recorder=null}
+ stop(){if(this.recorder?.state==='recording'){this.state='stopping';this.watch(this.run,'stopping',this.deadlines.stopping);try{this.recorder.stop();this.onChange()}catch{this.clear();this.state='error';this.onChange('Could not finish recording. Try again.')}}}
+ #release(){clearTimeout(this.watchdog);this.watchdog=null;clearTimeout(this.timer);this.timer=null;this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.recorder=null}
  clear(){this.run++;if(this.recorder?.state==='recording')try{this.recorder.stop()}catch(_){}this.#release();this.blob=null;this.state='idle'}
 }

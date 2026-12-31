@@ -1,5 +1,5 @@
-import {dayKey,shiftDay,monthKey,validDate,uid,rupees,mins,arrays,normalize,summary,scheduledRoutines} from './core.js?v=19.3';
-import {lifeSnapshot} from './assistant.js?v=19.3';
+import {dayKey,shiftDay,monthKey,validDate,uid,rupees,mins,arrays,normalize,summary,scheduledRoutines} from './core.js?v=19.4';
+import {lifeSnapshot} from './assistant.js?v=19.4';
 const n=x=>typeof x==='number'&&Number.isFinite(x);
 const text=x=>String(x??'');
 const clean=x=>text(x).trim();
