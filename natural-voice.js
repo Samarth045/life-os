@@ -1,4 +1,4 @@
-import {conditionSpeechBuffer} from './human-speech.js?v=21.0';
+import {conditionSpeechBuffer} from './human-speech.js?v=21.1';
 // PCM media fallback: local audio only; never upload or persist generated narration.
 export function buffersToWav(buffers){
  if(!buffers.length)throw Error('No speech audio');
@@ -20,7 +20,7 @@ export class NaturalVoicePlayer{
  set(state){if(this.state!==state){this.state=state;this.change(state)}}
  // Invoke synchronously in a genuine tap or submit gesture, before awaiting AI.
  prime(){
-  try{if(!this.context){const ctx=this.context=this.contextFactory();ctx?.addEventListener?.('statechange',()=>{if(ctx===this.context&&ctx.state!=='running'&&this.sources.size){this.stopSources();this.cursor=0;this.nextAt=0;this.set('blocked')}})}if(!this.context)return false;if(this.context.state!=='running')Promise.resolve(this.context.resume()).catch(()=>{});return true}catch{return false}
+  try{if(this.context?.state==='closed')this.context=null;if(!this.context){const ctx=this.context=this.contextFactory();ctx?.addEventListener?.('statechange',()=>{if(ctx===this.context&&ctx.state!=='running'&&this.sources.size){this.stopSources();this.cursor=0;this.nextAt=0;this.set('blocked')}})}if(!this.context)return false;if(this.context.state!=='running')Promise.resolve(this.context.resume()).catch(()=>{});return true}catch{return false}
  }
  begin(){this.reset();this.complete=false;this.set('preparing');return this.run}
  async add(blob,run){
@@ -36,7 +36,7 @@ export class NaturalVoicePlayer{
   const ctx=this.context;
   if(!buffer||!Number.isFinite(buffer.duration)||buffer.duration<=0||buffer.duration>80)throw Error('Speech audio could not be decoded.');
   this.buffers.push(conditionSpeechBuffer(ctx,buffer));
-  if(ctx.state==='running')this.schedule();else this.set('blocked');
+  if(ctx.state==='running'&&this.state!=='blocked')this.schedule();else this.set('blocked');
   return true;
  }
  schedule(){

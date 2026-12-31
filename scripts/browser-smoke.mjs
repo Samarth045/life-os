@@ -20,6 +20,8 @@ try{
  const context=await browser.newContext({viewport:{width:402,height:874},deviceScaleFactor:3,isMobile:true,hasTouch:true});
  // This smoke test intentionally cannot contact a cloud model or publish data.
  await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+ // Deterministic partial download. No external model or microphone is used.
+ await context.route('**/tts-worker.js?*',r=>r.fulfill({contentType:'text/javascript',body:"self.onmessage=e=>{if(e.data.type==='load')self.postMessage({state:'loading',text:'Downloading voice 42%'})}"}));
  page=await context.newPage();const errors=[];
  page.on('pageerror',e=>errors.push(String(e.message)));
  const header=()=>page.locator('.workspace-topbar h1');
@@ -52,6 +54,18 @@ try{
  await page.locator('#chat-form textarea').fill('Open cookbook');await click('#chat-form .send-btn');await route('#health/meals/library');await back('#ai');
  await page.locator('#chat-form textarea').fill('Review my week');await click('#chat-form .send-btn');await page.getByText('Connected life review',{exact:true}).waitFor();
  assert.equal(await page.locator('#studio-chat').evaluate(el=>getComputedStyle(el).overflowY),'auto');
+ const thread=page.locator('#studio-chat');
+ await thread.evaluate(el=>{el.scrollTop=30});
+ const pos=await thread.evaluate(el=>el.scrollTop);assert.ok(pos>0);
+ await thread.evaluate(el=>el.dataset.testIdentity='stable');
+ await page.locator('#studio-chat [data-action=voice-speak]').last().click();
+ await page.getByText('Downloading voice 42%',{exact:true}).waitFor({timeout:8000});
+ await page.getByRole('button',{name:'Stop',exact:true}).click();
+ await page.locator('#simple-talk-button[data-action=unified-mic]').waitFor();
+ assert.equal(await thread.getAttribute('data-test-identity'),'stable','Voice must not rebuild chat');
+ await thread.evaluate(el=>{el.scrollTop=30});
+ await nav('life');await back('#ai');
+ await page.waitForFunction(()=>Math.abs(document.querySelector('#studio-chat').scrollTop-30)<3,null,{timeout:5000});
  await page.locator('[data-action=chat-tools]').click();await dialog().getByRole('button',{name:'AI connection',exact:true}).waitFor();await dialog().getByRole('button',{name:'Back',exact:true}).click();
  assert.equal(errors.length,0,'Browser page errors: '+errors.join('; '));
  console.log('Browser smoke passed: all 12 routes, all nine modules, tracker tabs, back paths, recipe edit, local AI navigation and persisted expense.');

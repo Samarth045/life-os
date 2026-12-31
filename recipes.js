@@ -1,5 +1,5 @@
-import {MORE_RECIPES} from './recipe-collection.js?v=21.0';
-import {EXTRA_RECIPES} from './recipe-expansion.js?v=21.0';
+import {MORE_RECIPES} from './recipe-collection.js?v=21.1';
+import {EXTRA_RECIPES} from './recipe-expansion.js?v=21.1';
 export const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snack','Other'];
 const clean=s=>String(s??'').replace(/\\([~*])/g,'$1').replace(/\*\*/g,'').trim();
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
@@ -100,7 +100,21 @@ export function recipeAnswer(s,input,chat=[]){
   const items=refs.map(x=>catalog.find(r=>r.id===x.id)).filter(Boolean);
   if(!items.length)return cookbookReply('Which recipe?','Which dish or meal do you mean? Say a dish name, such as “Show the recipe for poha”, or choose breakfast, lunch or dinner. I don’t have a recipe selection from the previous reply.');
   if(next){const order={first:0,second:1,third:2,last:items.length-1,previous:0};let selected=items[order[next]??(items.length>1?1:0)];
-   if(items.length===1&&['next','another'].includes(next)){
+   if(items.length===1&&['next','another','previous','first','second','third','last'].includes(next)){
+    // Follow the displayed shortlist until the topic changes.
+    for(let i=chat.lastIndexOf(last)-1;i>=0;i--){
+     if(chat[i].role!=='ai')continue;
+     const list=(chat[i].recordRefs||[]).filter(r=>r.kind==='recipes');
+     if(!list.length)break;
+     if(list.length===1)continue;
+     const pos=list.findIndex(r=>r.id===items[0].id);
+     if(pos<0)break;
+     const idx=({first:0,second:1,third:2,last:list.length-1,previous:pos-1})[next]??pos+1;
+     const match=catalog.find(r=>r.id===list[idx]?.id);
+     if(match)return recipeDetails(match);
+     return cookbookReply('Choose a recipe','That is outside this list. Choose another dish.',list.map(x=>catalog.find(r=>r.id===x.id)).filter(Boolean));
+    }
+    if(!['next','another'].includes(next))return cookbookReply('Which recipe?','Please name the dish or ask for a list of recipes.');
     const seen=new Set();for(let i=chat.length-1;i>=0;i--){const msg=chat[i];if(msg.role==='ai'){const prior=(msg.recordRefs||[]).filter(r=>r.kind==='recipes');if(!prior.length)break;for(const r of prior)seen.add(r.id)}}
     selected=catalog.find(r=>r.slot===items[0].slot&&!seen.has(r.id));
    }

@@ -1,10 +1,10 @@
-import {kitchenRank} from './kitchen-prefs.js?v=21.0';
+import {kitchenRank} from './kitchen-prefs.js?v=21.1';
 // Deterministic, private intelligence. All proposed writes require explicit approval.
-import {dayKey,shiftDay,validDate,uid,arrays,rupees,mins} from './core.js?v=21.0';
-import {recipeCatalog} from './recipes.js?v=21.0';
-import {backupHealth,bytesOf,strictState} from './vault.js?v=21.0';
-import {dueItems} from './life-intelligence.js?v=21.0';
-import {dailyAgenda} from './experience.js?v=21.0';
+import {dayKey,shiftDay,validDate,uid,arrays,rupees,mins} from './core.js?v=21.1';
+import {recipeCatalog} from './recipes.js?v=21.1';
+import {backupHealth,bytesOf,strictState} from './vault.js?v=21.1';
+import {dueItems} from './life-intelligence.js?v=21.1';
+import {dailyAgenda} from './experience.js?v=21.1';
 const str=x=>String(x??'').trim(),key=x=>str(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const main=['Breakfast','Lunch','Dinner'];
 const dateRange=(d,n,today)=>{if(!validDate(d)||d<today||d>shiftDay(today,30)||![1,3,7].includes(n)||shiftDay(d,n-1)>shiftDay(today,30))throw Error('Select 1, 3 or 7 days within the next 30 days.');return Array.from({length:n},(_,i)=>shiftDay(d,i))};

@@ -1,6 +1,6 @@
-import {recipeCatalog} from './recipes.js?v=21.0';
+import {recipeCatalog} from './recipes.js?v=21.1';
 // Pure, local experience and retrieval helpers. No network, no side effects on records.
-import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=21.0';
+import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=21.1';
 const str=x=>String(x??'').trim();
 const token=x=>str(x).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[];
 const priority={High:0,Medium:1,Low:2};
@@ -66,14 +66,14 @@ export function workspaceDepth(state){return state?.lifeOS===true&&Number.isSafe
 
 // Strict navigation intent: a short explicit command, never an inferred record change.
 export function assistantNavigation(question){
- const q=String(question||'').trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+ const q=String(question||'').trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/,? please$/,'').replace(/^(?:can|could|would) you (?:please )?/,'');
  if(/^(?:please )?(?:go back|back|return to previous page)$/.test(q))return {back:true};
  const m=q.match(/^(?:please )?(?:open|go to|take me to|show me) (?:my |the )?(.+)$/);if(!m)return null;
  const destinations={
   'today':'#today','home':'#today','dashboard':'#today','planner':'#plan','plan':'#plan','schedule':'#plan',
   'life':'#life','trackers':'#life','all trackers':'#life','health':'#health','fitness':'#studio/gym','gym':'#studio/gym','workouts':'#studio/gym',
-  'meals':'#health/meals','meal planner':'#health/meals','nutrition':'#health/meals','cookbook':'#health/meals/library','recipes':'#health/meals/library',
-  'learning':'#learn','study log':'#learn/logs','career':'#studio/career','flashcards':'#studio/study','money':'#money','expenses':'#money/transactions','budget':'#money/budgets','budgets':'#money/budgets','accounts':'#money/accounts','money insights':'#studio/finance',
+  'meals':'#health/meals','meal planner':'#health/meals','nutrition':'#health/meals','recipe book':'#health/meals/library','cookbook':'#health/meals/library','recipes':'#health/meals/library',
+  'study':'#learn','learning':'#learn','study log':'#learn/logs','career':'#studio/career','flashcards':'#studio/study','money':'#money','transactions':'#money/transactions','expenses':'#money/transactions','budget':'#money/budgets','budgets':'#money/budgets','accounts':'#money/accounts','money insights':'#studio/finance',
   'care':'#care','personal care':'#care','photos':'#health/photos','bike':'#studio/bike','journal':'#studio/personal','goals':'#studio/personal','timeline':'#studio/timeline','insights':'#insights','settings':'#more','data vault':'#vault','backup':'#vault'
  };
  return Object.hasOwn(destinations,m[1])?{hash:destinations[m[1]]}:null;
