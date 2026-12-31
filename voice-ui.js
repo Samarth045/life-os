@@ -45,7 +45,7 @@ export class VoiceUI{
   for(const button of root.querySelectorAll?.('[data-action="voice-speak"]')||[]){const active=state.active>=0&&Number(button.getAttribute('data-arg'))===state.active;this.attr(button,'aria-pressed',String(active));this.attr(button,'aria-label',active?'Stop reading reply':'Read reply aloud');this.attr(button,'title',active?'Stop reading reply':'Read reply aloud')}
   for(const region of root.querySelectorAll?.('[data-reply-audio]')||[]){
    const active=state.inlineIndex>=0&&Number(region.getAttribute('data-reply-audio'))===state.inlineIndex;this.hidden(region,!active);if(!active)continue;
-   this.text(region.querySelector('[data-reply-status]'),state.inlineStatus);this.hidden(region.querySelector('[data-reply-device]'),!state.inlineDevice);this.hidden(region.querySelector('[data-reply-play]'),!state.inlinePlay);this.text(region.querySelector('[data-reply-close]'),state.inlineBusy?'Stop audio':'Close audio');
+   this.text(region.querySelector('[data-reply-status]'),state.inlineStatus);this.hidden(region.querySelector('[data-reply-retry]'),!state.inlineRetry);this.hidden(region.querySelector('[data-reply-local]'),!state.inlineLocal);this.hidden(region.querySelector('[data-reply-device]'),!state.inlineDevice);this.hidden(region.querySelector('[data-reply-play]'),!state.inlinePlay);this.text(region.querySelector('[data-reply-close]'),state.inlineBusy?'Stop audio':'Close audio');
   }
   return true;
  }

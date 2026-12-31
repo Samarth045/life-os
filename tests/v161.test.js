@@ -27,5 +27,5 @@ test('voice prompt favors natural single-request answers and enhanced on-device 
  assert.equal(chooseLocalVoice([{name:'Basic',lang:'en-IN',voiceURI:'basic',localService:true},{name:'Enhanced',lang:'en-US',voiceURI:'enhanced',localService:true},{name:'Neural',lang:'en-IN',voiceURI:'remote',localService:false}]).voiceURI,'enhanced');
 });
 test('private natural speech requires the exact preview approval and recording requires stop and transcribe',async()=>{
- const app=await readFile(new URL('../app.js',import.meta.url),'utf8');assert.match(app,/pendingSpeech=\{message,script:preview.text\}/);assert.match(app,/unifiedSpeak\(item.message,\{approvedScript:item.script\}\)/);assert.match(app,/unified-stop-transcribe/);assert.match(app,/transcribeOnStop=true;cloudCapture.stop\(\)/);assert.match(app,/speechEpoch===unifiedSpeechRun/);
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');assert.match(app,/pendingSpeech=\{message,script\}/);assert.match(app,/unifiedSpeak\(item.message,\{approvedScript:item.script\}\)/);assert.match(app,/unified-stop-transcribe/);assert.match(app,/transcribeOnStop=true;cloudCapture.stop\(\)/);assert.match(app,/speechEpoch===unifiedSpeechRun/);
 });

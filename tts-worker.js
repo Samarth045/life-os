@@ -3,7 +3,7 @@
 import {prepareLocalWasm} from './wasm-loader.js';
 import {env} from './vendor/whisper/transformers.min.js';
 import {KokoroTTS} from './vendor/kokoro/kokoro.js';
-import {splitSpeech} from './speech-audio.js?v=19.1';
+import {splitSpeech} from './speech-audio.js?v=19.2';
 
 env.allowLocalModels=false;
 env.allowRemoteModels=true;
@@ -37,8 +37,8 @@ async function process(){
  while(pending){
   const job=pending;pending=null;for(const run of stopRuns.splice(0))send('stopped','Stopped',run);
   try{
-   const first=splitSpeech(job.text,64)[0];
-   const parts=[first,...splitSpeech(job.text.slice(first.length).trim(),96)];
+   const first=splitSpeech(job.text,44)[0];
+   const parts=[first,...splitSpeech(job.text.slice(first.length).trim(),72)];
    for(let i=0;i<parts.length;i++){
     if(job.run!==activeRun)break;
     send('working','Preparing natural speech '+(i+1)+'/'+parts.length+'…',job.run);

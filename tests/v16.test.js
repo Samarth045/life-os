@@ -24,5 +24,5 @@ test('connected path passes exact authored question only, never tracker records 
 });
 test('unified shell has one chat composer, no separate cloud chat, and new module cached',async()=>{
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8'),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
- assert.equal((app.match(/id="chat-form"/g)||[]).length,1);assert.doesNotMatch(app,/id="cloud-question"|id="cloud-speech"|Open cloud assistant|Ask & speak/);assert.match(app,/cloudSession\.ask\(approved\.prompt,\{voice:talk\}\)/);assert.match(sw,/unified-assistant\.js\?v=19\.1/);
+ assert.equal((app.match(/id="chat-form"/g)||[]).length,1);assert.doesNotMatch(app,/id="cloud-question"|id="cloud-speech"|Open cloud assistant|Ask & speak/);assert.match(app,/cloudSession\.ask\(approved\.prompt,\{voice:talk\}\)/);assert.match(sw,/unified-assistant\.js\?v=19\.2/);
 });

@@ -246,11 +246,11 @@ body{background:radial-gradient(ellipse at 74% -18%,color-mix(in srgb,var(--acce
  .shell[data-view="ai"] .natural-wave i{animation:none!important;transition:none;transform:scaleY(.65)}
 }
 
-/* v17.2 — Single scroll surface on iPhone; all voice controls stay in flow. */
+/* Per-reply voice controls remain in the conversation. */
 .message-header .row-action[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,var(--panel2));color:var(--accent);border-radius:12px}
 .earlier-chat{align-self:center;justify-self:center}
 @media(max-width:760px){
- .shell[data-view="ai"] .chat-panel .chat-area{display:flex;flex-direction:column;gap:14px;min-height:0;max-height:none;overflow:visible;padding:2px 0 8px}
+ .shell[data-view="ai"] .chat-panel .chat-area{display:flex;flex-direction:column;gap:14px;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior-y:contain;padding:2px 0 8px}
  .shell[data-view="ai"] .chat-panel .bubble{flex:none;max-width:100%;width:auto}
  .shell[data-view="ai"] .chat-panel .bubble.ai{align-self:stretch;scroll-margin-top:calc(20px + env(safe-area-inset-top))}
  .shell[data-view="ai"] .chat-panel .bubble.user{align-self:flex-end;max-width:90%}
@@ -318,3 +318,51 @@ body{background:radial-gradient(ellipse at 74% -18%,color-mix(in srgb,var(--acce
 .life19-recovery>div{display:flex;align-items:center;gap:12px}
 @media(max-width:450px){.life19-report{grid-template-columns:1fr}.life19-steps .row{flex-wrap:wrap}.life19-priority{font-size: .94rem}}
 @media(prefers-reduced-motion:reduce){.life19-command *{animation:none!important;transition:none!important}}
+
+
+/* Independent, touch-friendly conversation viewport; the composer never overlaps navigation. */
+.chat-head-actions{display:flex;align-items:center;gap:4px;flex:none}
+.chat-head-actions .btn{font-size:.76rem;padding:6px 10px;min-height:38px}
+.chat-head-actions .row-action{min-width:40px;min-height:40px}
+.chat-area{overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
+.chat-area:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){
+ .shell[data-view="ai"]{height:var(--assistant-vh,100dvh);min-height:0;overflow:hidden}
+ .shell[data-view="ai"] .main{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px calc(82px + env(safe-area-inset-bottom));overflow:hidden;margin:0 auto}
+ .shell[data-view="ai"] .topbar{margin:0;flex:none}
+ .shell[data-view="ai"] .topbar h1{font-size:1.28rem}
+ .shell[data-view="ai"] .topbar .eyebrow{display:none}
+ .shell[data-view="ai"] .head-tools .round{min-width:35px;width:35px;min-height:35px;height:35px}
+ .shell[data-view="ai"] .unified-hero{padding:9px 12px;gap:9px;margin:0;flex:none;border-radius:17px}
+ .shell[data-view="ai"] .unified-orb{width:34px;height:34px}
+ .shell[data-view="ai"] .unified-orb svg{width:19px!important;height:19px!important}
+ .shell[data-view="ai"] .unified-hero h2,.shell[data-view="ai"] .unified-hero .spacer>p{display:none}
+ .shell[data-view="ai"] .unified-status{gap:5px;margin:0;font-size:.69rem}
+ .shell[data-view="ai"] .unified-status>.inline{width:100%}
+ .shell[data-view="ai"] .unified-status .btn{min-height:36px;font-size:.7rem;padding:5px 8px;gap:3px}
+ .shell[data-view="ai"] .unified-status .btn svg{width:14px;height:14px}
+ .shell[data-view="ai"] .unified-workspace{flex:1 1 0;min-height:0;display:flex;gap:0;margin:0}
+ .shell[data-view="ai"] .ai-side{display:none}
+ .shell[data-view="ai"] .unified-workspace .chat-panel{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;padding:9px;gap:7px;overflow:hidden;border-radius:18px}
+ .shell[data-view="ai"] .chat-head{flex:none}
+ .shell[data-view="ai"] .chat-head h2{font-size:1rem;margin:0}
+ .shell[data-view="ai"] .chat-head p{display:none}
+ .shell[data-view="ai"] .chat-head-actions .btn{min-height:40px;padding:5px 8px}
+ .shell[data-view="ai"] .chat-panel .chat-area{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;gap:10px;padding:3px 2px 10px}
+ .shell[data-view="ai"] .prompt-row{flex:none;flex-wrap:nowrap;overflow-x:auto;padding:0 0 3px;gap:6px;scrollbar-width:none}
+ .shell[data-view="ai"] .prompt-row .prompt{flex:none;white-space:nowrap;min-height:36px;padding:7px 11px;font-size:.75rem}
+ .shell[data-view="ai"] #assistant-voice-live{flex:none;max-height:26%;overflow-y:auto;overscroll-behavior:contain}
+ .shell[data-view="ai"] .natural-dock{padding:8px;gap:5px}
+ .shell[data-view="ai"] .studio-input{flex:none;padding:5px;gap:5px}
+ .shell[data-view="ai"] .studio-input textarea{min-height:42px;max-height:74px;resize:none}
+ .shell[data-view="ai"] .unified-composer-footer{flex:none;align-items:center;gap:6px}
+ .shell[data-view="ai"] #assistant-connection-mode{font-size:.63rem;line-height:1.25}
+ .shell[data-view="ai"] .unified-talk{min-height:34px;font-size:.73rem;padding:5px 8px}
+ .shell[data-view="ai"] .demo-banner{flex:none;margin:0;padding:7px;font-size:.7rem}
+ .shell[data-view="ai"][data-keyboard="true"] .bottomnav{display:none}
+ .shell[data-view="ai"][data-keyboard="true"] .main{padding-bottom:6px}
+ .shell[data-view="ai"][data-keyboard="true"] .unified-hero,.shell[data-view="ai"][data-keyboard="true"] .topbar,.shell[data-view="ai"][data-keyboard="true"] .prompt-row{display:none}
+}
+@media(max-width:760px) and (max-height:490px){
+ .shell[data-view="ai"] .unified-hero,.shell[data-view="ai"] .topbar,.shell[data-view="ai"] .prompt-row{display:none}
+}

@@ -200,3 +200,7 @@ Voice progress updates are restricted to persistent status and control regions; 
 ### 19.1 voice reliability patch
 
 Phone-width browser testing showed that an ONNX speech segment could outlast the initial cancellation deadline. Playback now stops immediately, while a replacement speech request waits for the old worker's acknowledgement before its own generation timeout begins. The worker yields after each WASM chunk so pending stop messages are handled before new audio is emitted. A longer but bounded watchdog resets genuine stalls. Slow devices and iOS memory limits can still require fallback.
+
+### 19.2 — Natural voice and independent conversation scroll
+
+Online Orpheus speech takes priority when connected, eligible and approved. Private replies require exact narration review or session consent; sensitive material stays on-device. Natural voice failures offer explicit retry, private natural voice (Kokoro) or device voice rather than silently changing the voice. A nonresponsive local worker is terminated after a 3.5-second cancellation grace; the latest queued narration restarts from the model cache. Shorter local segments reduce latency. The phone-width conversation has its own scrolling region, Latest button, persistent composer and keyboard-aware layout. The storage schema and encrypted backups are unchanged. Online voice availability depends on the connected provider and quota.

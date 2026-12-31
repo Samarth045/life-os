@@ -18,3 +18,10 @@ export function voiceRoute({checked=false,stt=false,online=true,remaining=0,loca
 export function speechRoute(message,availability={}){
  return message?.source===CLOUD_SOURCE&&availability.checked&&availability.tts&&availability.online!==false&&availability.remaining>0?'cloud':'local';
 }
+
+// Online neural speech takes priority only when the message is eligible and consented.
+export function naturalSpeechRoute(message, availability={}, {approvedScript='',sessionApproved=false,interactive=false,forceLocal=false,eligible=false}={}){
+ if(forceLocal||!eligible||!availability.checked||!availability.tts||availability.online===false||availability.remaining<=0)return 'local';
+ if(approvedScript||sessionApproved||message?.source===CLOUD_SOURCE)return 'cloud';
+ return interactive?'review':'local';
+}
