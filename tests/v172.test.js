@@ -17,8 +17,9 @@ test('stalled generation terminates worker and reports original narration once',
  await wait(40);assert.equal(x.voice.state,'error');assert.equal(x.voice.ready,false);assert.equal(x.terminated,1);assert.equal(x.failures.length,1);assert.match(x.failures[0].message,/too long/);assert.equal(x.failures[0].partial,false);
  old.onmessage({data:{state:'done',run}});assert.equal(x.failures.length,1);assert.equal(x.voice.state,'error');
 });
-test('cancel terminates busy inference; stale events cannot alter new worker',async()=>{
- const x=setup();x.ready();await x.voice.speak('Please read this.');const old=x.worker,run=x.messages.at(-1).run;x.voice.stop();assert.equal(x.terminated,1);assert.equal(x.voice.state,'idle');x.ready();old.onmessage({data:{state:'error',run,text:'stale'}});assert.equal(x.voice.ready,true);await wait(25);assert.equal(x.failures.length,0);x.voice.unload();
+test('cancel retains a healthy worker, ignores stale events and terminates a stalled worker',async()=>{
+ const x=setup({load:50,first:50,chunk:50,total:100,cancel:15});x.ready();await x.voice.speak('Please read this.');const old=x.worker,run=x.messages.at(-1).run;x.voice.stop();assert.equal(x.terminated,0);assert.equal(x.voice.state,'ready');const stop=x.messages.at(-1).run;old.onmessage({data:{state:'error',run,text:'stale'}});old.onmessage({data:{state:'stopped',run:stop,text:'Stopped'}});await wait(25);assert.equal(x.voice.ready,true);assert.equal(x.failures.length,0);
+ await x.voice.speak('A new sentence.');x.voice.stop();await wait(30);assert.equal(x.terminated,1);assert.equal(x.voice.state,'error');x.voice.unload();
 });
 test('loading without progress terminates and offers retry',async()=>{const x=setup();x.voice.load();await wait(35);assert.equal(x.voice.state,'error');assert.equal(x.terminated,1);assert.equal(x.failures.length,0);x.ready();assert.equal(x.voice.ready,true);x.voice.unload()});
 test('partial audio timeout does not masquerade as an unspoken reply',async()=>{

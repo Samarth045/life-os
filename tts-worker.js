@@ -3,7 +3,7 @@
 import {prepareLocalWasm} from './wasm-loader.js';
 import {env} from './vendor/whisper/transformers.min.js';
 import {KokoroTTS} from './vendor/kokoro/kokoro.js';
-import {splitSpeech} from './speech-audio.js?v=18.0';
+import {splitSpeech} from './speech-audio.js?v=19.0';
 
 env.allowLocalModels=false;
 env.allowRemoteModels=true;
@@ -14,7 +14,7 @@ env.backends.onnx.wasm.numThreads=1;
 env.backends.onnx.wasm.proxy=false;
 const MODEL='onnx-community/Kokoro-82M-v1.0-ONNX';
 const VOICE='af_heart';
-let synth=null,loading=false,running=false,pending=null,activeRun=0,lastProgress=0;
+let synth=null,loading=false,running=false,pending=null,activeRun=0,lastProgress=0,stopRuns=[];
 const send=(state,text,run=0)=>self.postMessage({state,text,run});
 async function load(){
  if(loading||synth)return;
@@ -35,7 +35,7 @@ async function process(){
  if(running||!synth||!pending)return;
  running=true;
  while(pending){
-  const job=pending;pending=null;
+  const job=pending;pending=null;for(const run of stopRuns.splice(0))send('stopped','Stopped',run);
   try{
    const first=splitSpeech(job.text,64)[0];
    const parts=[first,...splitSpeech(job.text.slice(first.length).trim(),96)];
@@ -51,11 +51,11 @@ async function process(){
    if(job.run===activeRun)send('done','Natural speech ready',job.run);
   }catch{if(job.run===activeRun)send('error','Natural speech generation failed. Try again or use a device voice.',job.run)}
  }
- running=false;
+ running=false;for(const run of stopRuns.splice(0))send('stopped','Stopped',run);
 }
 self.onmessage=({data:m})=>{
  if(m.type==='load'){load();return}
- if(m.type==='stop'){activeRun=m.run;pending=null;return}
+ if(m.type==='stop'){activeRun=m.run;pending=null;if(running)stopRuns.push(m.run);else send('stopped','Stopped',m.run);return}
  if(m.type==='speak'){
   const text=String(m.text||'').trim().slice(0,540);
   if(!synth||!text){send('error','Natural voice is not ready',m.run);return}

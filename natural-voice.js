@@ -1,4 +1,4 @@
-import {conditionSpeechBuffer} from './human-speech.js?v=18.0';
+import {conditionSpeechBuffer} from './human-speech.js?v=19.0';
 // Progressive, gesture-unlocked, in-memory voice playback.
 // Wave data never leaves the device and decoded audio is never persisted.
 export class NaturalVoicePlayer{

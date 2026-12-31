@@ -1,6 +1,6 @@
-import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=18.0';
-import {emptyState} from './core.js?v=18.0';
-import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=18.0';
+import {strictState,nextCheckpoint,readVaultMetadata} from './vault.js?v=19.0';
+import {emptyState} from './core.js?v=19.0';
+import {validatePassphrase,deriveDeviceKey,newSalt,sealDevice,openDevice} from './device-lock.js?v=19.0';
 // Version 2 prevents older application versions opening and overwriting protected workspaces.
 // The object store and existing record keys are retained; encryption is an explicit migration.
 const KEYS=['life','vault-meta','vault-history','vault-folder','life-encrypted'],sessions=new WeakMap();
@@ -46,13 +46,13 @@ export async function readRememberedConnection(db){
  const key=sessions.get(db);if(!key)return null;
  const box=await new Promise((resolve,reject)=>{const t=db.transaction('state'),r=t.objectStore('state').get(CONNECTION_RECORD);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
  if(!box||sessions.get(db)!==key)return null;
- const {openConnection}=await import('./connection-vault.js?v=18.0');
+ const {openConnection}=await import('./connection-vault.js?v=19.0');
  const connection=await openConnection(box,key);
  return sessions.get(db)===key?connection:null;
 }
 export async function rememberConnection(db,value,expectedRevision){
  const key=sessions.get(db);if(!key)throw Error('Unlock an encrypted Device Vault before remembering the connection.');
- const {sealConnection}=await import('./connection-vault.js?v=18.0');
+ const {sealConnection}=await import('./connection-vault.js?v=19.0');
  const box=await sealConnection(value,key);
  if(sessions.get(db)!==key)throw Error('Workspace was locked. Connection was not saved.');
  await writeCAS(db,expectedRevision,true,(o)=>{if(sessions.get(db)!==key)throw Error('Workspace was locked. Connection was not saved.');o.put(box,CONNECTION_RECORD)});

@@ -1,0 +1,49 @@
+name: Life OS quality and Pages
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Regression and offline shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run check
+      - run: npm test
+  publish:
+    name: Deploy verified release
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: life-os-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Stage only public app assets
+        run: |
+          mkdir -p "$RUNNER_TEMP/life-os-pages"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/life-os-pages"
+          rm -rf "$RUNNER_TEMP/life-os-pages/.github" "$RUNNER_TEMP/life-os-pages/scripts" "$RUNNER_TEMP/life-os-pages/gateway"
+          find "$RUNNER_TEMP/life-os-pages/tests" -type f -name '*.test.js' -delete
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/life-os-pages
+      - uses: actions/deploy-pages@v4
+        id: deployment

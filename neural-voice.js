@@ -1,12 +1,12 @@
-import {humanSpeechPreview} from './human-speech.js?v=18.0';
-import {NaturalVoicePlayer} from './natural-voice.js?v=18.0';
+import {humanSpeechPreview} from './human-speech.js?v=19.0';
+import {NaturalVoicePlayer} from './natural-voice.js?v=19.0';
 
 // Private speech generation is bounded, cancellable, and never uploads narration.
-export const VOICE_DEADLINES=Object.freeze({load:60000,loadTotal:300000,first:18000,chunk:20000,total:90000});
+export const VOICE_DEADLINES=Object.freeze({load:60000,loadTotal:300000,first:18000,chunk:20000,total:90000,cancel:9000});
 export class NeuralVoice{
- constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=18.0',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
+ constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=19.0',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
   this.onChange=change;this.onFailure=failure;this.workerFactory=workerFactory;this.deadlines=deadlines;
-  this.state='idle';this.message='Private natural voice not downloaded';this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';this.timer=null;this.totalTimer=null;this.received=0;
+  this.state='idle';this.message='Private natural voice not downloaded';this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';this.timer=null;this.totalTimer=null;this.received=0;this.cancelTimer=null;this.cancelRun=0;
   this.player=new NaturalVoicePlayer(state=>{
    if(!this.loaded)return;
    if(state==='playing')this.set('playing','Speaking · on-device neural voice');
@@ -31,6 +31,7 @@ export class NeuralVoice{
    const loadDeadline=()=>this.deadline(this.deadlines.load,()=>{if(this.worker===worker&&!this.loaded)this.fail('Voice download or initialization stopped responding. Retry on Wi-Fi.')});
    worker.onmessage=({data:m})=>{
     if(this.worker!==worker)return;
+    if(m.state==='stopped'){if(m.run===this.cancelRun){clearTimeout(this.cancelTimer);this.cancelTimer=null}return}
     if(m.state==='loading'){if(!this.loaded){this.set('loading',String(m.text));loadDeadline()}return}
     if(m.state==='ready'){this.clearTimers();this.loaded=true;this.set('ready',String(m.text));return}
     if(m.state==='error'&&!this.loaded){this.fail(String(m.text));return}
@@ -74,11 +75,11 @@ export class NeuralVoice{
   // Stopping playback must not cancel the watchdog of an in-progress model download.
   if(this.state==='loading'&&!this.loaded&&!this.currentText)return;
   const wasGenerating=!!this.currentText;this.clearTimers();this.currentText='';this.received=0;this.run++;
-  // A running WASM inference cannot be interrupted through a queued worker message.
-  // Terminate it so a new reply cannot get stuck behind the old one.
-  if(wasGenerating){this.worker?.terminate();this.worker=null;this.loaded=false;this.player.release();this.set('idle','Natural voice stopped. Restart to use it again.');return}
-  try{this.worker?.postMessage({type:'stop',run:this.run})}catch{}
+  // Stop playback immediately. A running chunk may finish, but its old audio is discarded.
+  // Keep the loaded runtime where the worker acknowledges cancellation at a chunk boundary.
+  if(wasGenerating&&this.worker){const worker=this.worker,run=this.run;this.cancelRun=run;clearTimeout(this.cancelTimer);this.cancelTimer=setTimeout(()=>{if(this.worker===worker&&this.cancelRun===run){this.cancelTimer=null;this.fail('Voice worker did not stop in time. Restart natural voice or use device speech.')}},this.deadlines.cancel??9000);this.cancelTimer?.unref?.()}
+  try{this.worker?.postMessage({type:'stop',run:this.run})}catch{this.worker?.terminate();this.worker=null;this.loaded=false;clearTimeout(this.cancelTimer);this.cancelTimer=null;this.player.release();this.set('idle','Natural voice stopped. Restart to use it again.');return}
   this.player.reset();if(this.loaded)this.set('ready','Natural voice ready · on device');
  }
- unload(){this.stop();this.clearTimers();this.worker?.terminate();this.worker=null;this.loaded=false;this.player.release();this.set('idle','Private natural voice not downloaded')}
+ unload(){this.stop();this.clearTimers();clearTimeout(this.cancelTimer);this.cancelTimer=null;this.worker?.terminate();this.worker=null;this.loaded=false;this.player.release();this.set('idle','Private natural voice not downloaded')}
 }

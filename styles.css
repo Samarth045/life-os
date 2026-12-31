@@ -298,3 +298,23 @@ body{background:radial-gradient(ellipse at 74% -18%,color-mix(in srgb,var(--acce
  .payment-banner{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.life18-command,.life18-domain,.life18-actions *{animation:none!important;transition:none!important}}
+
+/* Release 19: compact, accessible personal intelligence with no decorative motion. */
+.life19-command{display:grid;gap:14px;border:1px solid color-mix(in srgb,var(--accent,#75efd0) 25%,transparent)}
+.life19-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.life19-top h2{margin:0 0 4px;font-size:1.16rem}
+.life19-brief{display:grid;gap:7px}
+.life19-priority{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:12px;gap:14px;border:1px solid var(--border,#304151);background:var(--panel,#141d28);border-radius:14px;color:inherit;min-height:50px;width:100%}
+.life19-priority span{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.life19-priority small,.life19-compare small{font-size:.78rem;color:var(--muted,#a9bacd)}
+.life19-priority svg{flex:none}
+.life19-report,.life19-steps{display:grid;gap:10px;margin:12px 0}
+.life19-report{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.life19-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.life19-compare>div{min-width:0;display:grid;gap:4px;padding:8px;background:var(--panel,#131d28);border-radius:10px}
+.life19-compare strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.life19-link{margin-bottom:12px}
+.life19-recovery{display:grid;gap:10px}
+.life19-recovery>div{display:flex;align-items:center;gap:12px}
+@media(max-width:450px){.life19-report{grid-template-columns:1fr}.life19-steps .row{flex-wrap:wrap}.life19-priority{font-size: .94rem}}
+@media(prefers-reduced-motion:reduce){.life19-command *{animation:none!important;transition:none!important}}

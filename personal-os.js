@@ -1,9 +1,10 @@
+import {kitchenRank} from './kitchen-prefs.js?v=19.0';
 // Deterministic, private intelligence. All proposed writes require explicit approval.
-import {dayKey,shiftDay,validDate,uid,arrays,rupees,mins} from './core.js?v=18.0';
-import {recipeCatalog} from './recipes.js?v=18.0';
-import {backupHealth,bytesOf,strictState} from './vault.js?v=18.0';
-import {dueItems} from './life-intelligence.js?v=18.0';
-import {dailyAgenda} from './experience.js?v=18.0';
+import {dayKey,shiftDay,validDate,uid,arrays,rupees,mins} from './core.js?v=19.0';
+import {recipeCatalog} from './recipes.js?v=19.0';
+import {backupHealth,bytesOf,strictState} from './vault.js?v=19.0';
+import {dueItems} from './life-intelligence.js?v=19.0';
+import {dailyAgenda} from './experience.js?v=19.0';
 const str=x=>String(x??'').trim(),key=x=>str(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const main=['Breakfast','Lunch','Dinner'];
 const dateRange=(d,n,today)=>{if(!validDate(d)||d<today||d>shiftDay(today,30)||![1,3,7].includes(n)||shiftDay(d,n-1)>shiftDay(today,30))throw Error('Select 1, 3 or 7 days within the next 30 days.');return Array.from({length:n},(_,i)=>shiftDay(d,i))};
@@ -26,14 +27,15 @@ export function mealWeek(s,{start=dayKey(),days=7,preferPantry=true,quick=false,
  const recently=new Set((s.meals||[]).filter(x=>x.date>=shiftDay(start,-7)&&x.date<start).map(x=>x.recipeId)),rows=[];
  for(const date of dates)for(const slot of main){
   if(existing.has(date+'|'+slot))continue;
-  const choices=catalog.filter(r=>r.slot===slot&&!used.has(r.id)&&(!quick||(Number.isFinite(r.minutes)&&r.minutes<=25))).map(r=>{const k=kitchenStock(s,r,today);return {r,k,score:(r.favorite?4:0)+(recently.has(r.id)?-3:0)+(preferPantry?8*k.available/Math.max(1,k.items.length):0)+(r.minutes?Math.max(0,40-r.minutes)/40:0)}});
+  const choices=catalog.filter(r=>r.slot===slot&&!used.has(r.id)&&kitchenRank(r,s.settings?.kitchenPrefs)!==null&&(!quick||(Number.isFinite(r.minutes)&&r.minutes<=25))).map(r=>{const k=kitchenStock(s,r,today);return {r,k,score:kitchenRank(r,s.settings?.kitchenPrefs)+(r.favorite?4:0)+(recently.has(r.id)?-3:0)+(preferPantry?8*k.available/Math.max(1,k.items.length):0)+(r.minutes?Math.max(0,40-r.minutes)/40:0)}});
   choices.sort((a,b)=>b.score-a.score||a.r.title.localeCompare(b.r.title));const x=choices[0];if(!x)continue;used.add(x.r.id);rows.push({date,slot,recipeId:x.r.id,title:x.r.title,minutes:x.r.minutes??null,available:x.k.available,ingredients:x.k.items.length});
  }
- return {start,days,rows,existing:dates.length*3-rows.length};
+ const occupied=dates.reduce((n,d)=>n+main.filter(slot=>existing.has(d+'|'+slot)).length,0);
+ return {start,days,rows,existing:occupied,unmatched:dates.length*3-rows.length-occupied};
 }
 export function approveMealWeek(s,plan,selection,today=dayKey()){
  const dates=new Set(dateRange(plan.start,plan.days,today)),catalog=new Map(recipeCatalog(s.recipes||[]).map(x=>[x.id,x])),already=new Set((s.meals||[]).filter(x=>['Planned','Logged'].includes(x.status)).map(x=>x.date+'|'+x.meal)),ids=new Set(selection);if(!ids.size||ids.size!==selection.length)throw Error('Select at least one meal.');
- const result=[];for(const i of ids){const x=plan.rows[i],r=catalog.get(x?.recipeId),k=x?.date+'|'+x?.slot;if(!x||!r||r.slot!==x.slot||!dates.has(x.date)||!main.includes(x.slot)||already.has(k))throw Error('The meal plan changed. Generate a fresh preview.');already.add(k);result.push({id:uid(),date:x.date,meal:x.slot,name:r.title,recipeId:r.id,status:'Planned',notes:'Weekly cookbook plan'});}
+ const result=[];for(const i of ids){const x=plan.rows[i],r=catalog.get(x?.recipeId),k=x?.date+'|'+x?.slot;if(!x||!r||kitchenRank(r,s.settings?.kitchenPrefs)===null||r.slot!==x.slot||!dates.has(x.date)||!main.includes(x.slot)||already.has(k))throw Error('The meal plan changed. Generate a fresh preview.');already.add(k);result.push({id:uid(),date:x.date,meal:x.slot,name:r.title,recipeId:r.id,status:'Planned',notes:'Weekly cookbook plan'});}
  return result;
 }
 export function groceries(s,start=dayKey(),days=7){

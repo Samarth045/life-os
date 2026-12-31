@@ -1,5 +1,5 @@
-import {MORE_RECIPES} from './recipe-collection.js?v=18.0';
-import {EXTRA_RECIPES} from './recipe-expansion.js?v=18.0';
+import {MORE_RECIPES} from './recipe-collection.js?v=19.0';
+import {EXTRA_RECIPES} from './recipe-expansion.js?v=19.0';
 export const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snack','Other'];
 const clean=s=>String(s??'').replace(/\\([~*])/g,'$1').replace(/\*\*/g,'').trim();
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
@@ -47,7 +47,8 @@ const entries=[
 ['o-tahini','Other','Lemon sesame dressing','Tahini, lemon, garlic, water, salt','Whisk tahini with lemon, finely grated garlic and water until pourable.'],
 ['o-salad','Other','Carrot and beetroot slaw','Carrot, beetroot, coriander, lemon, roasted cumin','Grate washed vegetables, toss with coriander, lemon and roasted cumin.']
 ];
-export const BUILTIN_RECIPES=[...entries.map(([id,slot,title,ingredients,method])=>({id:'original-'+id.replaceAll(' ',''),slot,title,ingredients,method,serve:'',source:'Life OS cookbook'})),...EXTRA_RECIPES,...MORE_RECIPES];
+const estimatedMinutes=[20,25,25,30,15,40,30,45,25,35,30,25,25,40,35,10,15,10,10,15];
+export const BUILTIN_RECIPES=[...entries.map(([id,slot,title,ingredients,method],i)=>({id:'original-'+id.replaceAll(' ',''),slot,title,ingredients,method,serve:'',minutes:estimatedMinutes[i],source:'Life OS cookbook · approximate preparation and cooking time; excludes soaking and precooking'})),...EXTRA_RECIPES,...MORE_RECIPES];
 export function parseVideo(link){
  try{const url=new URL(String(link).trim());if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
  const host=url.hostname.toLowerCase(),p=url.pathname.split('/').filter(Boolean);
