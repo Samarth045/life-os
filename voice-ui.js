@@ -30,7 +30,7 @@ export class VoiceUI{
   if(!root)return false;
   const find=s=>root.querySelector(s),live=find('#assistant-voice-live');
   if(!live)return false; // A different route is visible; do not render it.
-  this.html(find('#assistant-voice-status'),state.status);if(typeof state.connectionMode==='string')this.text(find('#assistant-connection-mode'),state.connectionMode);
+  this.html(find('#assistant-voice-status'),state.status);if(state.talkAction){this.attr(find('#simple-talk-button'),'data-action',state.talkAction);this.attr(find('#simple-talk-button'),'aria-label',state.talkLabel);this.text(find('#simple-talk-label'),state.talkLabel);}if(typeof state.connectionMode==='string')this.text(find('#assistant-connection-mode'),state.connectionMode);
   this.attr(live,'data-floating',state.floating?'true':'false');
   this.hidden(live,!state.visible);
   this.hidden(find('#assistant-voice-dock'),!state.dock);

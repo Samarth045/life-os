@@ -1,4 +1,4 @@
-import {conditionSpeechBuffer} from './human-speech.js?v=19.4';
+import {conditionSpeechBuffer} from './human-speech.js?v=20.0';
 // PCM media fallback: local audio only; never upload or persist generated narration.
 export function buffersToWav(buffers){
  if(!buffers.length)throw Error('No speech audio');

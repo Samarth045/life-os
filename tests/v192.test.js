@@ -36,11 +36,11 @@ test('stop during model reload clears queued narration without speaking it later
 test('speech can queue during initialization; generation deadline starts only once loaded',async()=>{
  const {voice,workers,ready}=setup();assert.equal(await voice.speak('A private reply.'),true);assert.equal(voice.state,'loading');assert.equal(workers[0].messages.length,1);ready(workers[0]);assert.equal(workers[0].messages.at(-1).type,'speak');voice.unload();
 });
-test('no automatic system voice fallback in natural routing or neural failure handler',async()=>{
+test('local neural speech automatically recovers to verified device voice',async()=>{
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
  const region=app.slice(app.indexOf('function requestSpeech'),app.indexOf('function leaveUnified'));
  assert.doesNotMatch(region,/startDeviceSpeech\(/);
- assert.match(region,/naturalSpeechRoute\(message,availableAI\(\)/);
+ assert.match(region,/speakReply\(narration,message.id\)/);assert.doesNotMatch(region,/cloudSession\.speak/);assert.match(app,/function recoverSpeech[^\n]*startDeviceSpeech/);
  assert.match(app,/unified-local-natural/);assert.match(app,/data-reply-retry/);
  assert.match(app,/id="studio-chat" tabindex="0" role="region"/);
  assert.match(app,/act==='chat-latest'/);assert.match(app,/visualViewport\?\.addEventListener/);

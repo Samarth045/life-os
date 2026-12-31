@@ -26,6 +26,9 @@ test('voice prompt favors natural single-request answers and enhanced on-device 
  const body=cloudPrompt('How does it work?',{voice:true});assert.match(body.messages[0].content,/under 190 characters/);assert.match(body.messages[0].content,/stage directions/);
  assert.equal(chooseLocalVoice([{name:'Basic',lang:'en-IN',voiceURI:'basic',localService:true},{name:'Enhanced',lang:'en-US',voiceURI:'enhanced',localService:true},{name:'Neural',lang:'en-IN',voiceURI:'remote',localService:false}]).voiceURI,'enhanced');
 });
-test('private natural speech requires the exact preview approval and recording requires stop and transcribe',async()=>{
- const app=await readFile(new URL('../app.js',import.meta.url),'utf8');assert.match(app,/pendingSpeech=\{message,script\}/);assert.match(app,/unifiedSpeak\(item.message,\{approvedScript:item.script\}\)/);assert.match(app,/unified-stop-transcribe/);assert.match(app,/transcribeOnStop=true;cloudCapture.stop\(\)/);assert.match(app,/speechEpoch===unifiedSpeechRun/);
+test('voice replies stay local and cloud recording requires session consent',async()=>{
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
+ const speech=app.slice(app.indexOf('async function unifiedSpeak'),app.indexOf('function leaveUnified'));
+ assert.match(speech,/speakReply\(narration,message.id\)/);assert.doesNotMatch(speech,/cloudSession\.speak/);
+ assert.match(app,/!onlineVoiceConsent\|\|!cloudCapture.blob/);assert.match(app,/transcribeOnStop=true;await cloudCapture.start\(\)/);assert.match(app,/speechEpoch===unifiedSpeechRun/);
 });

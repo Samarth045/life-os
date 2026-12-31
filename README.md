@@ -217,3 +217,16 @@ Recipe questions now resolve against the current cookbook and the last actual re
 - Reports actual connection/model availability, request allowance and microphone/audio states in Assistant tools → System check. Saved encrypted connections can be rechecked on a restored network.
 - Retains existing schema, database, model caches and encrypted recovery format. Versioned shell retains the previous release. No billing or new provider.
 - Automated results: 293 tests, including 8 additional regressions. Physical iPhone playback, microphone permissions, cloud authentication and account quotas require device/account verification.
+
+### Life OS 20.0 — simple voice assistant
+One conversation and one primary Talk / Done / Cancel / Play button. Connected
+voice input may detect a pause automatically; the Done action always remains
+available. General online answers and microphone transcription require explicit
+session consent. Personal tracker queries and computed results stay local; all
+spoken replies use Kokoro on the device, with verified offline device speech as
+automatic recovery. No Groq speech endpoint is needed for ordinary replies. The
+first Kokoro download can take time; if the first audio is delayed, local device
+speech is attempted while the public model finishes loading. Device-only voice,
+AI connection and diagnostics are in settings. Browser microphone and playback
+permissions still apply. This is a foreground web app, not native Siri.
+Existing workspace schema and cached public assets are preserved.

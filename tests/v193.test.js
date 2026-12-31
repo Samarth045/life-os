@@ -47,7 +47,7 @@ test('interrupted playing context preserves audio and exposes replay instead of 
  const p=new NaturalVoicePlayer(()=>{},()=>ctx);p.prime();const run=p.begin();p.addBuffer(buffer(),run);assert.equal(p.state,'playing');ctx.state='interrupted';notify();assert.equal(p.state,'blocked');assert.equal(p.buffers.length,1);assert.equal(p.sources.size,0);p.reset();
 });
 test('app integrates contextual recipes, actual AI readiness, and early speech priming',async()=>{
- const app=await readFile(new URL('../app.js',import.meta.url),'utf8');assert.match(app,/recipeAnswer\(S,text,chat\)/);assert.match(app,/modelState==='ready'\?'On-device AI ready'/);assert.match(app,/if\(!naturalAvailable\(\)\|\|neuralVoice.ready\)neuralVoice.prime\(\)/);assert.match(app,/Natural audio ready · tap Play reply/);assert.match(app,/a.source===GENERAL_SOURCE/);
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');assert.match(app,/recipeAnswer\(S,text,chat\)/);assert.match(app,/modelState==='ready'\?'Assistant on device'/);assert.match(app,/function voiceGesture\(\)\{neuralVoice.prime\(\)\}/);assert.match(app,/Tap Play to hear your reply/);assert.match(app,/a.source===GENERAL_SOURCE/);
 });
 import {boundedModelStream} from '../unified-assistant.js';
 test('local AI response timeout covers a stuck startup and a stalled token stream',async()=>{

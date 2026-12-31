@@ -19,6 +19,7 @@ test('speech conditioner removes long silent margins while preserving sample rat
  const original={sampleRate:rate,length:data.length,numberOfChannels:1,getChannelData:()=>data};const out=conditionSpeechBuffer({createBuffer},original);assert.equal(out.sampleRate,rate);assert.equal(out.numberOfChannels,1);assert.ok(out.length<original.length);assert.ok(out.length>900);assert.ok(Math.max(...out.getChannelData(0))<=.94);
  const silent={sampleRate:rate,length:1000,numberOfChannels:1,getChannelData:()=>new Float32Array(1000)};assert.equal(conditionSpeechBuffer({createBuffer},silent),silent);
 });
-test('natural voice consent is in-memory, revocable and routed through one assistant',async()=>{
- const a=await readFile(new URL('../app.js',import.meta.url),'utf8'),core=await readFile(new URL('../core.js',import.meta.url),'utf8');assert.match(a,/humanVoiceApproved=false/);assert.match(a,/humanVoiceConsent\('mic'\)/);assert.match(a,/act==='unified-end'\)\{revokeHumanVoice\(\)/);assert.doesNotMatch(core,/humanVoiceApproved|humanVoiceDecided/);assert.match(a,/sessionApproved:humanVoiceApproved/);
+test('conversation consent is in-memory, revocable and routed through one assistant',async()=>{
+ const a=await readFile(new URL('../app.js',import.meta.url),'utf8'),core=await readFile(new URL('../core.js',import.meta.url),'utf8');
+ assert.match(a,/onlineChatConsent=false;onlineVoiceConsent=false/);assert.match(a,/route==='cloud'&&!onlineVoiceConsent/);assert.match(a,/act==='unified-end'\)\{revokeHumanVoice\(\)/);assert.doesNotMatch(core,/onlineChatConsent|onlineVoiceConsent/);assert.match(a,/reviewed&&onlineChatConsent&&!approved/);
 });

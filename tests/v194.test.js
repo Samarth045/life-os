@@ -48,9 +48,9 @@ test('ordinary conversational phrases route to actual general reasoning without 
 });
 test('visible recovery for partial speech, failed connection and microphone load, without uploading private data',async()=>{
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
- assert.match(app,/naturalPlayer\.reset\(\);speechNotice=reason\+' Choose Private natural voice/);
+ assert.match(app,/function recoverSpeech[^\n]*startDeviceSpeech/);
  assert.match(app,/function assistantInputBusy[^\n]*\['permission','recording','transcribing'\]\.includes\(voice.state\)/);
  assert.match(app,/rememberedCloud&&!cloudSession.checked\)cloudRestoreAttempted=false/);
  assert.match(app,/Online speech model.*Not verified/);
- assert.match(app,/voiceConversation&&v==='error'\?voice.message/);
+ assert.match(app,/voiceConversation&&v==='error'/);
 });
