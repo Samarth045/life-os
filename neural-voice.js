@@ -1,10 +1,10 @@
-import {humanSpeechPreview} from './human-speech.js?v=19.2';
-import {NaturalVoicePlayer} from './natural-voice.js?v=19.2';
+import {humanSpeechPreview} from './human-speech.js?v=19.3';
+import {NaturalVoicePlayer} from './natural-voice.js?v=19.3';
 
 // Private speech generation is bounded, cancellable, and never uploads narration.
 export const VOICE_DEADLINES=Object.freeze({load:60000,loadTotal:300000,first:45000,chunk:50000,total:180000,cancel:3500});
 export class NeuralVoice{
- constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=19.2',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
+ constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=19.3',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
   this.onChange=change;this.onFailure=failure;this.workerFactory=workerFactory;this.deadlines=deadlines;
   this.state='idle';this.message='Private natural voice not downloaded';this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';this.timer=null;this.totalTimer=null;this.received=0;this.cancelTimer=null;this.cancelRun=0;this.awaitingStop=false;this.sentRun=null;
   this.player=new NaturalVoicePlayer(state=>{
@@ -49,7 +49,7 @@ export class NeuralVoice{
     }else if(m.state==='done'){
      this.clearTimers();if(!this.received){this.fail('No audio was generated.');return}
      this.player.finish(this.playRun);this.currentText='';this.sentRun=null;
-    }else if(m.state==='working'){if(this.player.state!=='playing')this.set('working',String(m.text))}
+    }else if(m.state==='working'){if(!['playing','blocked'].includes(this.player.state))this.set('working',String(m.text))}
     else if(m.state==='error')this.fail(String(m.text));
    };
    worker.onerror=()=>{if(this.worker===worker)this.fail('Natural voice worker unavailable. Try device voice.')};
@@ -64,7 +64,7 @@ export class NeuralVoice{
  async speak(text){
   if(globalThis.document?.hidden)return false;
   const script=humanSpeechPreview(text,240).text;if(!script)return false;
-  this.stop();if(!this.ready&&this.state!=='loading')this.load();if((!this.ready&&this.state!=='loading')||!this.prime())return false;
+  this.stop();if(!this.ready&&this.state!=='loading')this.load({preserve:!!this.player.context});if((!this.ready&&this.state!=='loading')||!this.prime())return false;
   this.currentText=script;this.received=0;this.playRun=this.player.begin();const run=++this.run;
   if(this.awaitingStop){this.set('working','Restarting natural voice safely…');return true}
   if(!this.ready)return true;

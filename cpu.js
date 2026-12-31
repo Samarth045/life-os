@@ -1,6 +1,7 @@
 export const CPU_MODELS=[{id:'cpu135',name:'SmolLM2 135M CPU',tier:'Maximum compatibility',memory:'137 MB model weights · extra runtime memory',desc:'Works without WebGPU. Compact assistant for short explanations; limited reasoning capacity.'},{id:'cpu360',name:'SmolLM2 360M CPU',tier:'CPU advanced',memory:'363 MB model weights · extra runtime memory',desc:'Larger CPU model. Slower on phones; use Wi-Fi to download.'}];
 export function conciseCpuMessages(messages){
  const input=String(messages.find(x=>x.role==='user')?.content||'');
+ if(!input.includes('Verified answer (may be truncated):')&&!input.includes('Aggregate record context (private local inference only):'))return [{role:'system',content:'Answer the current question concisely. If unclear, ask a question. Do not invent personal facts or offer medical, unsafe dieting or investment advice.'},{role:'user',content:input.slice(0,900)}];
  const question=(input.match(/Question: ([\s\S]*?)\nVerified answer/)?.[1]||input).slice(0,450);
  const facts=input.match(/Verified answer \(may be truncated\): ([\s\S]*?)\nAggregate record context/)?.[1]?.trim()||'';
  const context=(facts||input.match(/Aggregate record context \(private local inference only\):\n([\s\S]*?)(?:\nHandbook excerpt|\nIf the evidence)/)?.[1]||'No verified facts provided.').slice(0,800);

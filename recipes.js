@@ -1,5 +1,5 @@
-import {MORE_RECIPES} from './recipe-collection.js?v=19.2';
-import {EXTRA_RECIPES} from './recipe-expansion.js?v=19.2';
+import {MORE_RECIPES} from './recipe-collection.js?v=19.3';
+import {EXTRA_RECIPES} from './recipe-expansion.js?v=19.3';
 export const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snack','Other'];
 const clean=s=>String(s??'').replace(/\\([~*])/g,'$1').replace(/\*\*/g,'').trim();
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
@@ -76,15 +76,51 @@ export function mealCoverage(meals,date){
  const rows=(meals||[]).filter(x=>x.date===date),logged=rows.filter(x=>x.status==='Logged'),planned=rows.filter(x=>x.status==='Planned');
  const done=new Set(logged.map(x=>x.meal));return {logged:logged.length,planned:planned.length,missing:MAIN_MEALS.filter(x=>!done.has(x)),covered:MAIN_MEALS.filter(x=>done.has(x)).length};
 }
-export function recipeAnswer(s,input){
- const q=String(input??'').trim(),m=q.match(/^(?:(?:find|show|search(?: for)?|suggest|open|look up)\s+(?:me\s+)?(?:a\s+)?(?:some\s+)?(?:recipes?|cookbook)(?:\s+(?:for|with|using|about))?\s*(.*)|(?:recipes?|cookbook)\s*:\s*(.*)|what can i cook(?:\s+for)?\s+(.*))$/i);
- if(!m)return null;
+const recipeRef=r=>({kind:'recipes',id:r.id,title:r.title,label:r.slot+(videoURL(r.video)?' · Saved video':'')});
+const cookbookReply=(title,text,rows=[])=>({title,text,source:'Verified local records',recordRefs:rows.map(recipeRef)});
+const recipeDetails=r=>cookbookReply(r.title,[r.slot+(Number.isFinite(r.minutes)?' · Approximately '+r.minutes+' min':''),r.ingredients?'Ingredients: '+r.ingredients:'',r.method?'Preparation: '+r.method:'',r.serve?'Serve with: '+r.serve:'',videoURL(r.video)?'Your saved video is available on the recipe card.':'Open the recipe card to save a cooking video.'].filter(Boolean).join('\n\n'),[r]);
+const recipeWords=v=>String(v??'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+const slotNames={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snack:'Snack',snacks:'Snack',side:'Other',sides:'Other',drink:'Other',drinks:'Other'};
+export function recipeAnswer(s,input,chat=[]){
+ const q=String(input??'').trim().replace(/[?!.]+$/,'').replace(/^please\s+/i,''),low=q.toLowerCase();
+ const last=[...chat].reverse().find(x=>x.role==='ai'&&!x.pending),refs=(last?.recordRefs||[]).filter(x=>x.kind==='recipes');
+ const follow=/^(?:(?:check|show|open|find|give(?: me)?|tell me)\s+(?:the\s+)?(?:recipe\s+(?:for|of)\s+)?(?:the\s+)?(?:next|another|second|third|first|last|previous)\s*(?:one|recipe|dish|option)?|(?:next|another|second|third|first|last|previous)\s*(?:one|recipe|dish|option)?|(?:how (?:do i|to) (?:make|cook|prepare) (?:it|that|this)(?: dish)?|(?:show|tell me) (?:the )?(?:ingredients|method|recipe|preparation)(?: for (?:it|that|this))?|what are the ingredients|tell me more(?: about (?:it|that|this))?))$/i.test(q);
+ const explicit=/\b(?:recipes?|cookbook|dish|ingredients|cooking|cook|prepare|make)\b/i.test(q)&&/\b(?:recipes?|cookbook|cook|ingredients|dish)\b/i.test(q);
+ const slotPrompt=/^(?:what (?:can|should) i (?:eat|cook|make|have)(?: for)?|(?:suggest|recommend|show|give me) (?:a |some )?)\s*(?:breakfast|lunch|dinner|snacks?)\b/i.test(q);
+ const catalog=recipeCatalog(s.recipes||[]);
+ // Resolve exact titles only when the request is cooking-related (or exactly a dish name).
+ const exact=catalog.find(r=>r.title.toLowerCase()===low);
+ const cookNamed=/\b(?:make|cook|prepare)\b/i.test(q)&&catalog.some(r=>recipeWords(r.title).some(w=>w.length>=4&&recipeWords(q).includes(w)&&!['with','rice','meal','bowl','easy','quick','fresh','make','cook'].includes(w)));
+ if(!explicit&&!slotPrompt&&!cookNamed&&!(follow&&refs.length)&&!exact)return null;
  if(s.settings?.scopeWellbeing===false)return {title:'Cookbook context disabled',text:'Open Health → Meals to browse directly, or enable wellbeing context in the assistant settings.',source:'Verified local records'};
- let terms=(m[1]??m[2]??m[3]??'').trim().replace(/[?!.]+$/,'');let slot='All';
- const slotMatch=terms.match(/\b(breakfast|lunch|dinner|snacks?|sides?|drinks?)\b/i);
- if(slotMatch){slot={breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snack:'Snack',snacks:'Snack',side:'Other',sides:'Other',drink:'Other',drinks:'Other'}[slotMatch[1].toLowerCase()];terms=terms.replace(slotMatch[0],'').trim().replace(/^(?:for|with|using)\s+|\s+(?:for|with|using)$/gi,'').trim()}
- const matches=recipeSearch(recipeCatalog(s.recipes||[]),slot,terms,'all'),personal=new Set((s.recipes||[]).map(x=>x.id)),top=[...matches].sort((a,b)=>Number(personal.has(b.id))-Number(personal.has(a.id))||Number(!!b.favorite)-Number(!!a.favorite)).slice(0,6);
- return {title:matches.length?'Cookbook matches':'No matching recipes',text:matches.length?matches.length+' matching recipe'+(matches.length===1?'':'s')+' in your local cookbook. Open a recipe to view its ingredients, preparation, saved video and meal planning controls. No meals were logged.': 'Try a dish or ingredient name, or import your cookbook in Health → Meals. No recipes were invented.',source:'Verified local records',recordRefs:top.map(r=>({kind:'recipes',id:r.id,title:r.title,label:r.slot+(videoURL(r.video)?' · Saved video':'')}))};
+ if(exact)return recipeDetails(exact);
+ const details=/\b(?:check|open|make|cook|prepare|ingredients|method|preparation|recipe for|recipe of|recipe$)\b/i.test(q);
+ const next=/\b(?:next|another|second|third|first|last|previous)\b/i.exec(q)?.[0]?.toLowerCase();
+ if(follow||/\b(?:recipe for (?:the )?next one|next recipe|another recipe)\b/i.test(q)){
+  const items=refs.map(x=>catalog.find(r=>r.id===x.id)).filter(Boolean);
+  if(!items.length)return cookbookReply('Which recipe?','Which dish or meal do you mean? Say a dish name, such as “Show the recipe for poha”, or choose breakfast, lunch or dinner. I don’t have a recipe selection from the previous reply.');
+  if(next){const order={first:0,second:1,third:2,last:items.length-1,previous:0};let selected=items[order[next]??(items.length>1?1:0)];
+   if(items.length===1&&['next','another'].includes(next)){
+    const seen=new Set();for(let i=chat.length-1;i>=0;i--){const msg=chat[i];if(msg.role==='ai'){const prior=(msg.recordRefs||[]).filter(r=>r.kind==='recipes');if(!prior.length)break;for(const r of prior)seen.add(r.id)}}
+    selected=catalog.find(r=>r.slot===items[0].slot&&!seen.has(r.id));
+   }
+   return selected?recipeDetails(selected):cookbookReply('Which recipe next?','I don’t have another matching selection. Ask for another meal type or ingredient.');
+  }
+  if(items.length===1)return recipeDetails(items[0]);
+  return cookbookReply('Choose a recipe','Which one would you like? '+items.map((r,i)=>(i+1)+'. '+r.title).join(' · ')+'.',[...items]);
+ }
+ // Named dishes: match meaningful title words before ingredient matches.
+ let terms=low.replace(/\b(?:can you|could you|would you|what can i|what should i|how do i|how to|find|show|search|suggest|recommend|open|look up|check|tell me|give me|do you have|recipe|recipes|cookbook|ingredients|method|preparation|cook|make|prepare|eat|have|dish|dishes|for|with|using|about|me|some|the|a|an|please|of|are|what|is|in|my)\b/g,' ').replace(/\s+/g,' ').trim();
+ const slotMatch=terms.match(/\b(breakfast|lunch|dinner|snacks?|sides?|drinks?)\b/i),slot=slotMatch?slotNames[slotMatch[1]]:'All';
+ if(slotMatch)terms=terms.replace(slotMatch[0],'').trim();
+ const words=recipeWords(terms),pool=catalog.filter(r=>slot==='All'||r.slot===slot);
+ if(words.some(w=>['it','that','this','one','next','another'].includes(w)))return cookbookReply('Which recipe?','Tell me the dish name or choose breakfast, lunch or dinner, so I don’t guess the wrong recipe.');
+ const titles=pool.filter(r=>words.length&&words.every(w=>recipeWords(r.title).some(t=>t===w||t.length>3&&t===w+'s'||w.length>3&&w===t+'s')));
+ const matches=titles.length&&!/\b(?:with|using)\b/i.test(q)?titles:pool.filter(r=>words.every(w=>(r.title+' '+r.ingredients+' '+r.method).toLowerCase().includes(w)));
+ if(!matches.length)return cookbookReply('No matching recipes','I couldn’t find that dish in your local cookbook. Try a dish or ingredient name, or add your own recipe in Health → Meals.');
+ if(matches.length===1||details&&titles.length===1)return recipeDetails(matches[0]);
+ const personal=new Set((s.recipes||[]).map(r=>r.id)),top=[...matches].sort((a,b)=>Number(personal.has(b.id))-Number(personal.has(a.id))||Number(!!b.favorite)-Number(!!a.favorite)).slice(0,6);
+ return cookbookReply('Cookbook matches',matches.length+' matching recipe'+(matches.length===1?'':'s')+'. Try '+top.map(r=>r.title).join(', ')+'. Ask for the first, second or next recipe, or open a card. No meals have been logged.',top);
 }
 // Copy only reviewed plans, never actual intake or recorded nutrition.
 export function copyMealPlans(meals,from,to,idFactory){
