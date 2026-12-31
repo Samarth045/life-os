@@ -1,5 +1,5 @@
-import {MORE_RECIPES} from './recipe-collection.js?v=20.0';
-import {EXTRA_RECIPES} from './recipe-expansion.js?v=20.0';
+import {MORE_RECIPES} from './recipe-collection.js?v=21.0';
+import {EXTRA_RECIPES} from './recipe-expansion.js?v=21.0';
 export const MEAL_SLOTS=['Breakfast','Lunch','Dinner','Snack','Other'];
 const clean=s=>String(s??'').replace(/\\([~*])/g,'$1').replace(/\*\*/g,'').trim();
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};

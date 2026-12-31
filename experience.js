@@ -1,6 +1,6 @@
-import {recipeCatalog} from './recipes.js?v=20.0';
+import {recipeCatalog} from './recipes.js?v=21.0';
 // Pure, local experience and retrieval helpers. No network, no side effects on records.
-import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=20.0';
+import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=21.0';
 const str=x=>String(x??'').trim();
 const token=x=>str(x).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[];
 const priority={High:0,Medium:1,Low:2};
@@ -39,7 +39,46 @@ export function captureDraft(q,date=dayKey()){
  return {kind:'inbox',record:{...base,title:t.slice(0,200),status:'Open',notes:t.length>200?t:''}};
 }
 export function recordRetrieval(s,q,index=buildRecordIndex(s)){const allowed=new Set(['tasks','routines','study','milestones','skills','career','exercises','flashcards','certifications','chapters']);return searchIndex(index.filter(x=>allowed.has(x.kind)),q,4).map(x=>x.label+': '+x.title+(x.date?' ('+x.date+')':'')+(x.detail?' — '+x.detail.slice(0,120):'')).join('\n').slice(0,900)}
-export function parseRoute(hash){const raw=String(hash||'').replace(/^#/,'').split('/');const routes=['today','plan','ai','insights','life','studio','health','money','learn','care','vault','more'];const modules=['health','gym','nutrition','career','study','finance','bike','personal','timeline'];return {view:routes.includes(raw[0])?raw[0]:'today',module:raw[0]==='studio'&&modules.includes(raw[1])?raw[1]:null}}
+export const WORKSPACE_TABS=Object.freeze({health:['overview','meals','workouts','photos'],learn:['roadmap','logs','skills','library'],money:['overview','transactions','accounts','budgets'],care:['products','usage']});
+export const WORKSPACE_MODULES=Object.freeze(['health','gym','nutrition','career','study','finance','bike','personal','timeline']);
+export function parseRoute(hash){
+ const raw=String(hash||'').replace(/^#/,'').split('/'),routes=['today','plan','ai','insights','life','studio','health','money','learn','care','vault','more'];
+ const view=routes.includes(raw[0])?raw[0]:'today',module=view==='studio'&&WORKSPACE_MODULES.includes(raw[1])?raw[1]:null,out={view,module};
+ if(Object.hasOwn(WORKSPACE_TABS,view)&&WORKSPACE_TABS[view].includes(raw[1]))out.tab=raw[1];
+ if((view==='health'&&out.tab==='meals'||view==='studio'&&module==='nutrition')&&['plan','library'].includes(raw[2]))out.mealTab=raw[2];
+ return out;
+}
+export function workspaceHash({view,tab,module,mealTab}={}){
+ const route=parseRoute('#'+String(view||'today')+'/'+String(view==='studio'?module||'health':tab||'')+'/'+String(mealTab||''));let hash='#'+route.view;
+ if(route.view==='studio')hash+='/'+(route.module||'health');
+ else if(route.tab&&route.tab!==WORKSPACE_TABS[route.view][0])hash+='/'+route.tab;
+ if(route.mealTab==='library')hash+='/library';
+ return hash;
+}
+export function workspaceParent(hash){
+ const r=parseRoute(hash);
+ if(r.mealTab==='library')return workspaceHash({...r,mealTab:'plan'});
+ if(r.tab&&r.tab!==WORKSPACE_TABS[r.view][0])return '#'+r.view;
+ if(['studio','health','learn','money','care','vault','more'].includes(r.view))return '#life';
+ return '#today';
+}
+export function workspaceDepth(state){return state?.lifeOS===true&&Number.isSafeInteger(state.depth)&&state.depth>=0?state.depth:0}
+
+// Strict navigation intent: a short explicit command, never an inferred record change.
+export function assistantNavigation(question){
+ const q=String(question||'').trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+ if(/^(?:please )?(?:go back|back|return to previous page)$/.test(q))return {back:true};
+ const m=q.match(/^(?:please )?(?:open|go to|take me to|show me) (?:my |the )?(.+)$/);if(!m)return null;
+ const destinations={
+  'today':'#today','home':'#today','dashboard':'#today','planner':'#plan','plan':'#plan','schedule':'#plan',
+  'life':'#life','trackers':'#life','all trackers':'#life','health':'#health','fitness':'#studio/gym','gym':'#studio/gym','workouts':'#studio/gym',
+  'meals':'#health/meals','meal planner':'#health/meals','nutrition':'#health/meals','cookbook':'#health/meals/library','recipes':'#health/meals/library',
+  'learning':'#learn','study log':'#learn/logs','career':'#studio/career','flashcards':'#studio/study','money':'#money','expenses':'#money/transactions','budget':'#money/budgets','budgets':'#money/budgets','accounts':'#money/accounts','money insights':'#studio/finance',
+  'care':'#care','personal care':'#care','photos':'#health/photos','bike':'#studio/bike','journal':'#studio/personal','goals':'#studio/personal','timeline':'#studio/timeline','insights':'#insights','settings':'#more','data vault':'#vault','backup':'#vault'
+ };
+ return Object.hasOwn(destinations,m[1])?{hash:destinations[m[1]]}:null;
+}
+
 export function demoState(d=dayKey()){
  const s=emptyState();s.profile={...s.profile,name:'Demo',role:'Cloud learning example',diet:'Vegetarian',startDate:d};
  s.tasks=[{id:'demo-task-1',date:d,time:'09:00',title:'Review study notes',category:'Learning',priority:'High',minutes:25,status:'todo'},{id:'demo-task-2',date:d,time:'18:00',title:'Plan tomorrow',category:'Personal',priority:'Medium',minutes:15,status:'done'}];

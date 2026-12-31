@@ -230,3 +230,16 @@ speech is attempted while the public model finishes loading. Device-only voice,
 AI connection and diagnostics are in settings. Browser microphone and playback
 permissions still apply. This is a foreground web app, not native Siri.
 Existing workspace schema and cached public assets are preserved.
+
+### Life OS 21.0 — simple navigation
+Today foregrounds the next recorded action, six logging shortcuts, the daily
+agenda and at-a-glance metrics. Life is a direct directory to all existing
+trackers, with detailed history and advanced panels expandable. Settings groups
+profile, appearance, assistant, reminders, automation and recovery. All old
+tracker and data tools remain available. Back navigation recognizes public
+tracker/tab paths and restores prior page scroll; direct links use a logical
+parent instead of exiting the app. Nested dialogs can regenerate known safe
+parent screens rather than retaining unsubmitted form values or secrets.
+Explicit typed or voice commands such as “Open meals”, “Open cookbook”,
+“Open study log” and “Go back” navigate locally without sending a prompt or
+changing records. No data-schema or AI provider change.

@@ -1,7 +1,7 @@
 // One bounded, in-memory conversational context. ONLY completed online
 // general-knowledge turns from this session are retained. No imported history,
 // tracker facts, journal, profile, photos or record references are assembled here.
-import {privateVoiceEligible} from './human-speech.js?v=20.0';
+import {privateVoiceEligible} from './human-speech.js?v=21.0';
 export function eligibleGeneralTurn(text){
  const q=String(text??'').trim();
  return !!q&&privateVoiceEligible(q)&&!/(?:\b(?:my|mine|me|i|our|ours|we|samarth|aptean|phonepe|journal|tracker|recorded|account|medical|health|budget|spend|salary|transaction|receipt)\b)/i.test(q);

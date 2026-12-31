@@ -1,5 +1,5 @@
-import {dayKey,shiftDay,monthKey,validDate,num,sum,rupees,mins,fmtDay,moneySummary,summary,uid,parseQuick,weekDates,windowEntries} from './core.js?v=20.0';
-import {rangeAnalytics,planSummary,financeTrends,goalTimeline,signals,retrieveHandbook,advancedAsk,monthShift} from './advanced.js?v=20.0';
+import {dayKey,shiftDay,monthKey,validDate,num,sum,rupees,mins,fmtDay,moneySummary,summary,uid,parseQuick,weekDates,windowEntries} from './core.js?v=21.0';
+import {rangeAnalytics,planSummary,financeTrends,goalTimeline,signals,retrieveHandbook,advancedAsk,monthShift} from './advanced.js?v=21.0';
 
 export const MODEL_CATALOG=[
  {id:'SmolLM2-360M-Instruct-q4f32_1-MLC',name:'SmolLM2 360M',tier:'Lightweight',memory:'~0.6 GB estimated model VRAM',desc:'Smallest, suitable for testing browser inference.'},

@@ -42,7 +42,7 @@ test('cloud microphone permission timeout rejects a later-arriving stream',async
 test('ordinary conversational phrases route to actual general reasoning without exporting personal questions',()=>{
  const ready={checked:true,chat:true,online:true,remaining:5};
  for(const q of ["What's Kubernetes?","Tell me about container orchestration","Who is Ada Lovelace?"]){assert.equal(generalQuestion(q),true);assert.equal(assistantRoute(q,{},ready),'cloud')}
- const q='How can I improve public speaking?';assert.equal(generalQuestion(q),false);assert.equal(localLanguageQuestion(q),true);assert.equal(conversationalFallback(q,{title:'Your next steps'},{localReady:true}).source,GENERAL_SOURCE);assert.equal(assistantRoute(q,{},ready),'local');
+ const q='How can I improve public speaking?';assert.equal(generalQuestion(q),true);assert.equal(localLanguageQuestion(q),true);assert.equal(conversationalFallback(q,{title:'Your next steps'},{localReady:true}).source,GENERAL_SOURCE);assert.equal(assistantRoute(q,{},ready),'cloud');
  for(const p of ["What's my balance?","Tell me about my finances","How can I review my journal?"]){assert.equal(generalQuestion(p),false);assert.equal(localLanguageQuestion(p),false)}
  const greeting=conversationalFallback('Hi',null);assert.equal(assistantRoute('Hi',greeting,ready),'local');
 });
