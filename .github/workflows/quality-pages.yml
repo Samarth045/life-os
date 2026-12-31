@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     name: Regression and offline shell
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -19,8 +19,8 @@ jobs:
       - run: npm test
       - name: Install browser smoke-test runtime
         run: |
-          npm install --no-save --package-lock=false playwright@1.52.0
-          npx playwright install --with-deps chromium
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps --only-shell chromium
       - name: Browser smoke tests (isolated fictional workspace)
         run: node scripts/browser-smoke.mjs
   publish:
