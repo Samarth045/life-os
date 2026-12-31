@@ -59,7 +59,7 @@ test('preferences migrate safely and no stored API credential enters core state'
 });
 test('all new local assets are in service-worker shell and UI recovery stays in place',async()=>{
  const read=f=>readFile(new URL('../'+f,import.meta.url),'utf8');const [sw,app,storage]=await Promise.all([read('sw.js'),read('app.js'),read('storage.js')]);
- for(const name of ['recipe-expansion.js','connection-vault.js','neural-voice.js','voice-ui.js']){assert.ok(sw.includes(name+'?v=19.0'));await access(new URL('../'+name,import.meta.url))}
+ for(const name of ['recipe-expansion.js','connection-vault.js','neural-voice.js','voice-ui.js']){assert.ok(sw.includes(name+'?v=19.1'));await access(new URL('../'+name,import.meta.url))}
  assert.match(app,/queueMicrotask\(resumeAssistantModels\)/);assert.match(app,/await readRememberedConnection\(db\)/);assert.match(app,/if\(run!==cloudEpoch\|\|deviceLocked\|\|document.hidden\)return/);assert.match(app,/cloud-remember/);assert.match(app,/modelHardDeadline/);
  assert.match(storage,/sessions.get\(db\)!==key/);assert.doesNotMatch(storage.match(/const KEYS=.*?;/)[0],/assistant-connection/);
 });

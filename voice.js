@@ -1,4 +1,4 @@
-import {plainSpeech,splitSpeech} from './speech-audio.js?v=19.0';
+import {plainSpeech,splitSpeech} from './speech-audio.js?v=19.1';
 export function localVoices(synth=globalThis.speechSynthesis){
  return (synth?.getVoices?.()||[]).filter(v=>v.localService===true);
 }
@@ -25,7 +25,7 @@ export class PrivateVoice{
   if(!supportsAudioDecode()){this.set('error','Local audio decoding is not supported by this browser. Use typed input.');return}
   if(!globalThis.Worker){this.set('error','This browser cannot start a local speech worker.');return}
   try{
-   this.worker=new Worker(new URL('./voice-worker.js?v=19.0',import.meta.url),{type:'module'});
+   this.worker=new Worker(new URL('./voice-worker.js?v=19.1',import.meta.url),{type:'module'});
    const worker=this.worker;this.worker.onmessage=({data:m})=>{if(this.worker!==worker||run!==this.loadRun)return;if(m.state==='transcript'){this.set('ready',m.text?'Transcript ready for review':'No speech recognized. Try again.');if(m.text)this.onTranscript(m.text);return}this.set(m.state,m.text,m.progress);};
    this.worker.onerror=()=>{if(this.worker!==worker||run!==this.loadRun)return;this.worker?.terminate();this.worker=null;this.set('error','Could not start the local speech runtime. Typed input remains available.')};
    this.set('loading','Starting speech model…',0);this.worker.postMessage({type:'load',model:kind});

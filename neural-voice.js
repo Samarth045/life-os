@@ -1,12 +1,12 @@
-import {humanSpeechPreview} from './human-speech.js?v=19.0';
-import {NaturalVoicePlayer} from './natural-voice.js?v=19.0';
+import {humanSpeechPreview} from './human-speech.js?v=19.1';
+import {NaturalVoicePlayer} from './natural-voice.js?v=19.1';
 
 // Private speech generation is bounded, cancellable, and never uploads narration.
-export const VOICE_DEADLINES=Object.freeze({load:60000,loadTotal:300000,first:18000,chunk:20000,total:90000,cancel:9000});
+export const VOICE_DEADLINES=Object.freeze({load:60000,loadTotal:300000,first:45000,chunk:50000,total:180000,cancel:60000});
 export class NeuralVoice{
- constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=19.0',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
+ constructor(change=()=>{},failure=()=>{},workerFactory=()=>new Worker(new URL('./tts-worker.js?v=19.1',import.meta.url),{type:'module'}),contextFactory,deadlines=VOICE_DEADLINES){
   this.onChange=change;this.onFailure=failure;this.workerFactory=workerFactory;this.deadlines=deadlines;
-  this.state='idle';this.message='Private natural voice not downloaded';this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';this.timer=null;this.totalTimer=null;this.received=0;this.cancelTimer=null;this.cancelRun=0;
+  this.state='idle';this.message='Private natural voice not downloaded';this.worker=null;this.loaded=false;this.run=0;this.playRun=0;this.currentText='';this.timer=null;this.totalTimer=null;this.received=0;this.cancelTimer=null;this.cancelRun=0;this.awaitingStop=false;this.sentRun=null;
   this.player=new NaturalVoicePlayer(state=>{
    if(!this.loaded)return;
    if(state==='playing')this.set('playing','Speaking · on-device neural voice');
@@ -31,7 +31,7 @@ export class NeuralVoice{
    const loadDeadline=()=>this.deadline(this.deadlines.load,()=>{if(this.worker===worker&&!this.loaded)this.fail('Voice download or initialization stopped responding. Retry on Wi-Fi.')});
    worker.onmessage=({data:m})=>{
     if(this.worker!==worker)return;
-    if(m.state==='stopped'){if(m.run===this.cancelRun){clearTimeout(this.cancelTimer);this.cancelTimer=null}return}
+    if(m.state==='stopped'){if(this.awaitingStop&&m.run===this.cancelRun){clearTimeout(this.cancelTimer);this.cancelTimer=null;this.awaitingStop=false;if(this.currentText)this.dispatchSpeech(this.run)}return}
     if(m.state==='loading'){if(!this.loaded){this.set('loading',String(m.text));loadDeadline()}return}
     if(m.state==='ready'){this.clearTimers();this.loaded=true;this.set('ready',String(m.text));return}
     if(m.state==='error'&&!this.loaded){this.fail(String(m.text));return}
@@ -48,7 +48,7 @@ export class NeuralVoice{
      }catch{this.fail('Could not play natural voice.')}
     }else if(m.state==='done'){
      this.clearTimers();if(!this.received){this.fail('No audio was generated.');return}
-     this.player.finish(this.playRun);this.currentText='';
+     this.player.finish(this.playRun);this.currentText='';this.sentRun=null;
     }else if(m.state==='working'){if(this.player.state!=='playing')this.set('working',String(m.text))}
     else if(m.state==='error')this.fail(String(m.text));
    };
@@ -66,20 +66,28 @@ export class NeuralVoice{
   const script=humanSpeechPreview(text,540).text;if(!script)return false;
   this.stop();if(!this.ready||!this.prime())return false;
   this.currentText=script;this.received=0;this.playRun=this.player.begin();const run=++this.run;
+  if(this.awaitingStop){this.set('working','Waiting for the previous speech segment to stop…');return true}
+  return this.dispatchSpeech(run);
+ }
+ dispatchSpeech(run){
+  if(!this.ready||run!==this.run||!this.currentText)return false;
+  this.sentRun=run;
   this.deadline(this.deadlines.first,()=>{if(this.run===run&&this.currentText)this.fail('Natural voice took too long to start. Use device voice or retry.')});
   this.totalTimer=setTimeout(()=>{if(this.run===run&&this.currentText)this.fail('Natural speech exceeded its time limit. Use device voice or retry.')},this.deadlines.total);this.totalTimer?.unref?.();
-  try{this.worker.postMessage({type:'speak',text:script,run});return true}catch{this.fail('Natural voice could not start.');return true}
+  try{this.worker.postMessage({type:'speak',text:this.currentText,run});return true}catch{this.fail('Natural voice could not start.');return true}
  }
  play(){return this.player.play()}
  stop(){
   // Stopping playback must not cancel the watchdog of an in-progress model download.
   if(this.state==='loading'&&!this.loaded&&!this.currentText)return;
-  const wasGenerating=!!this.currentText;this.clearTimers();this.currentText='';this.received=0;this.run++;
-  // Stop playback immediately. A running chunk may finish, but its old audio is discarded.
-  // Keep the loaded runtime where the worker acknowledges cancellation at a chunk boundary.
-  if(wasGenerating&&this.worker){const worker=this.worker,run=this.run;this.cancelRun=run;clearTimeout(this.cancelTimer);this.cancelTimer=setTimeout(()=>{if(this.worker===worker&&this.cancelRun===run){this.cancelTimer=null;this.fail('Voice worker did not stop in time. Restart natural voice or use device speech.')}},this.deadlines.cancel??9000);this.cancelTimer?.unref?.()}
-  try{this.worker?.postMessage({type:'stop',run:this.run})}catch{this.worker?.terminate();this.worker=null;this.loaded=false;clearTimeout(this.cancelTimer);this.cancelTimer=null;this.player.release();this.set('idle','Natural voice stopped. Restart to use it again.');return}
+  const hadWorkerJob=this.sentRun!==null;this.clearTimers();this.currentText='';this.received=0;this.run++;
+  // Playback stops immediately. A worker computing a synchronous WASM chunk can acknowledge
+  // only at a task boundary. Do not start a new generation deadline until that ack arrives.
+  if(hadWorkerJob&&this.worker){const worker=this.worker,run=this.run;this.sentRun=null;this.awaitingStop=true;this.cancelRun=run;clearTimeout(this.cancelTimer);
+   this.cancelTimer=setTimeout(()=>{if(this.worker===worker&&this.awaitingStop&&this.cancelRun===run){this.cancelTimer=null;this.fail('Voice worker did not stop in time. Restart natural voice or use device speech.')}},this.deadlines.cancel??60000);this.cancelTimer?.unref?.();
+   try{worker.postMessage({type:'stop',run})}catch{this.fail('Voice worker could not be interrupted.');return}
+  }
   this.player.reset();if(this.loaded)this.set('ready','Natural voice ready · on device');
  }
- unload(){this.stop();this.clearTimers();clearTimeout(this.cancelTimer);this.cancelTimer=null;this.worker?.terminate();this.worker=null;this.loaded=false;this.player.release();this.set('idle','Private natural voice not downloaded')}
+ unload(){this.stop();this.clearTimers();clearTimeout(this.cancelTimer);this.cancelTimer=null;this.awaitingStop=false;this.sentRun=null;this.worker?.terminate();this.worker=null;this.loaded=false;this.player.release();this.set('idle','Private natural voice not downloaded')}
 }

@@ -1,4 +1,4 @@
-import {normalizeKitchen} from './core.js?v=19.0';
+import {normalizeKitchen} from './core.js?v=19.1';
 export const kitchenPreferences=normalizeKitchen;
 const words=x=>String(x??'').trim().toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
 const matches=(text,term)=>{const hay=' '+words(text).join(' ')+' ',needle=words(term).join(' ');return !!needle&&hay.includes(' '+needle+' ')};

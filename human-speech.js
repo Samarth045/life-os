@@ -1,7 +1,7 @@
 // Prepare a natural, bounded spoken rendering of existing text. This is not a
 // new analysis and never invents tracker facts. Only the approved script leaves
 // the device, never a tracker object, raw attachment, or conversation history.
-import {speechPlan,SPEECH_MAX_CHARS} from './speech-audio.js?v=19.0';
+import {speechPlan,SPEECH_MAX_CHARS} from './speech-audio.js?v=19.1';
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monthPattern='Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
 const abbrev={AWS:'A W S',SRE:'S R E',API:'A P I',APIs:'A P I s',UPI:'U P I',EMI:'E M I',EMIs:'E M I s',SIP:'S I P',GPU:'G P U',CPU:'C P U',EC2:'E C two',S3:'S three',EBS:'E B S',VPC:'V P C',IAM:'I A M',SQL:'S Q L',MFA:'M F A',PIN:'pin',URL:'U R L',FinOps:'Fin Ops',FAQ:'F A Q',OCR:'O C R'};

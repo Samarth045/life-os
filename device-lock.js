@@ -1,4 +1,4 @@
-import {strictState} from './vault.js?v=19.0';
+import {strictState} from './vault.js?v=19.1';
 const ENC=new TextEncoder(),DEC=new TextDecoder(),FORMAT='life-os-device-aesgcm-v1',ITERATIONS=600000;
 export function validatePassphrase(pass){if(typeof pass!=='string'||pass.length<12||pass.length>256||/^\s+$|^\d{1,20}$/.test(pass))throw Error('Choose a strong passphrase of at least 12 characters, not a numeric PIN.');return pass}
 export async function deriveDeviceKey(pass,salt){

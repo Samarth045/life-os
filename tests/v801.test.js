@@ -12,9 +12,9 @@ test('all five picker inputs are hidden before JS and immune to global input dis
 });
 test('hotfix updates stylesheet URL and cache while keeping existing app module',async()=>{
  const html=await read('index.html'),sw=await read('sw.js');
- assert.match(html,/styles\.css\?v=19\.0/);
- assert.match(sw,/styles\.css\?v=19\.0/);
- assert.match(sw,/SHELL_CACHE='life-os-v19\.0\.0-pages'/);
- assert.match(sw,/PREVIOUS_SHELL='life-os-v18\.0\.0-pages'/);
- assert.match(html,/app\.js\?v=19\.0"/);
+ assert.match(html,/styles\.css\?v=19\.1/);
+ assert.match(sw,/styles\.css\?v=19\.1/);
+ assert.match(sw,/SHELL_CACHE='life-os-v19\.1\.0-pages'/);
+ assert.match(sw,/PREVIOUS_SHELL='life-os-v19\.0\.0-pages'/);
+ assert.match(html,/app\.js\?v=19\.1"/);
 });

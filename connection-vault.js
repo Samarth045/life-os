@@ -1,6 +1,6 @@
 // Optional remembered online connection. The key is the unlocked Device Vault key.
 // The envelope is separate from all workspace records, recovery points and exported backups.
-import {cloudKey,gatewayToken,gatewayAddress} from './cloud-assistant.js?v=19.0';
+import {cloudKey,gatewayToken,gatewayAddress} from './cloud-assistant.js?v=19.1';
 const enc=new TextEncoder(),dec=new TextDecoder(),FORMAT='life-os-connection-aesgcm-v1',AAD=enc.encode(FORMAT);
 export function validateConnection(value){
  if(value?.mode==='direct')return {mode:'direct',secret:cloudKey(value.secret)};

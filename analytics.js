@@ -1,5 +1,5 @@
 // Auditable local analytics. No inference, external calls, medical advice or invented records.
-import {dayKey,shiftDay,validDate,rupees,mins,fmtDay} from './core.js?v=19.0';
+import {dayKey,shiftDay,validDate,rupees,mins,fmtDay} from './core.js?v=19.1';
 const n=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
 const countDays=rows=>new Set(rows.map(r=>r.date)).size;
 const dayCount=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000)+1;

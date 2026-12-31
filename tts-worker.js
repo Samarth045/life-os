@@ -3,7 +3,7 @@
 import {prepareLocalWasm} from './wasm-loader.js';
 import {env} from './vendor/whisper/transformers.min.js';
 import {KokoroTTS} from './vendor/kokoro/kokoro.js';
-import {splitSpeech} from './speech-audio.js?v=19.0';
+import {splitSpeech} from './speech-audio.js?v=19.1';
 
 env.allowLocalModels=false;
 env.allowRemoteModels=true;
@@ -43,6 +43,9 @@ async function process(){
     if(job.run!==activeRun)break;
     send('working','Preparing natural speech '+(i+1)+'/'+parts.length+'…',job.run);
     const result=await synth.generate(parts[i],{voice:VOICE,speed:1});
+    // ONNX WASM can occupy a worker task for seconds. Yield to queued stop messages
+    // before emitting audio or starting another chunk.
+    await new Promise(resolve=>setTimeout(resolve,0));
     if(job.run!==activeRun)break;
     const audio=new Float32Array(result.audio);
     if(!audio.length||audio.length>24000*80||result.sampling_rate!==24000||!audio.every(Number.isFinite))throw Error('Invalid speech audio');
