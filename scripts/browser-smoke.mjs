@@ -22,6 +22,17 @@ try{
  await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
  // Deterministic partial download. No external model or microphone is used.
  await context.route('**/tts-worker.js?*',r=>r.fulfill({contentType:'text/javascript',body:"self.onmessage=e=>{if(e.data.type==='load')self.postMessage({state:'loading',text:'Downloading voice 42%'})}"}));
+ await context.addInitScript(()=>{
+  class MockInput {
+   static async available(){return 'available'}
+   static async install(){return true}
+   get processLocally(){return true}
+   set processLocally(value){}
+   start(){setTimeout(()=>{this.onresult?.({results:[[{transcript:'I spent one hundred and fifty rupees on lunch'}]]});this.onend?.()},60)}
+   stop(){this.onend?.()} abort(){}
+  }
+  Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:MockInput});
+ });
  page=await context.newPage();const errors=[];
  page.on('pageerror',e=>errors.push(String(e.message)));
  const header=()=>page.locator('.workspace-topbar h1');
@@ -67,6 +78,24 @@ try{
  await nav('life');await back('#ai');
  await page.waitForFunction(()=>Math.abs(document.querySelector('#studio-chat').scrollTop-30)<3,null,{timeout:5000});
  await page.locator('[data-action=chat-tools]').click();await dialog().getByRole('button',{name:'AI connection',exact:true}).waitFor();await dialog().getByRole('button',{name:'Back',exact:true}).click();
+ await click('#simple-talk-button');
+ await click('[data-action=unified-local-activate]');
+ await page.locator('#simple-talk-button[data-action=unified-mic]').waitFor();
+ await click('#simple-talk-button');
+ await dialog().locator('#field-amount').waitFor({timeout:8000});
+ assert.equal(await dialog().locator('#field-amount').inputValue(),'150');
+ assert.equal(await dialog().locator('#field-category').inputValue(),'Food');
+ await dialog().locator('#field-description').fill('Voice test lunch');
+ await dialog().getByRole('button',{name:'Save record',exact:true}).click();
+ await dialog().waitFor({state:'hidden'});
+ await page.locator('#chat-form textarea').fill('I studied AWS for forty five minutes');await click('#chat-form .send-btn');
+ await dialog().locator('#field-topic').waitFor();assert.equal(await dialog().locator('#field-topic').inputValue(),'AWS');
+ assert.equal(await dialog().locator('#field-minutes').inputValue(),'45');
+ await dialog().getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.equal(await page.locator('#chat-form textarea').inputValue(),'I studied AWS for forty five minutes');
+ await go('#money/transactions');await page.reload();await route('#money/transactions');
+ assert.match(await page.locator('#ledger-results').innerText(),/Voice test lunch/);
+ console.log('Simulated microphone transcript, editable expense, persisted save and typed study cancel passed.');
  assert.equal(errors.length,0,'Browser page errors: '+errors.join('; '));
  console.log('Browser smoke passed: all 12 routes, all nine modules, tracker tabs, back paths, recipe edit, local AI navigation and persisted expense.');
  await context.close();

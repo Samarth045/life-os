@@ -1,5 +1,5 @@
 // Recovery and data integrity. No network calls. The primary database retains its v1 name.
-import {VERSION,arrays,normalize,emptyState,uid} from './core.js?v=21.1';
+import {VERSION,arrays,normalize,emptyState,uid} from './core.js?v=21.2';
 export const MAX_BACKUP_BYTES=100*1024*1024,MAX_CHECKPOINT_BYTES=30*1024*1024;
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 export const countRecords=s=>arrays.reduce((n,k)=>n+(Array.isArray(s?.[k])?s[k].length:0),0);

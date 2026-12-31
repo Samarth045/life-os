@@ -1,6 +1,6 @@
-import {recipeCatalog} from './recipes.js?v=21.1';
+import {recipeCatalog} from './recipes.js?v=21.2';
 // Pure, local experience and retrieval helpers. No network, no side effects on records.
-import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=21.1';
+import {dayKey,shiftDay,validDate,uid,paise,scheduledRoutines,emptyState} from './core.js?v=21.2';
 const str=x=>String(x??'').trim();
 const token=x=>str(x).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[];
 const priority={High:0,Medium:1,Low:2};
@@ -88,4 +88,80 @@ export function demoState(d=dayKey()){
  s.chapters=[{id:'demo-chapter',title:'Cloud basics',text:'Availability zones are separate locations within a cloud region.\nA load balancer distributes requests across multiple backend targets.'}];
  s.appointments=[{id:'demo-event',date:shiftDay(d,1),time:'17:00',title:'Sample appointment',status:'Planned',category:'Personal'}];s.goals=[{id:'demo-goal',name:'Finish a learning project',category:'Career',status:'Planned',targetDate:shiftDay(d,30)}];
  return s;
+}
+
+// Parse a single explicit log locally before the question router or cloud review.
+function spokenNumbers(input){
+ const words='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+ const values=new Map(words.map((w,i)=>[w,i]));
+ 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').forEach((w,i)=>values.set(w,20+i*10));
+ const unit='(?:rupees?|rs|inr|bucks|minutes?|mins?|hours?|hrs?|millilit(?:er|re)s?|ml|lit(?:er|re)s?|kilograms?|kg|kgs|steps?|k)';
+ const part='(?:'+[...values.keys(),'hundred','thousand','lakh'].join('|')+')';
+ return input.replace(/\b(?:half an? hour|half hour)\b/gi,'30 minutes').replace(/\b(?:an?|one) hour and (?:a )?half\b/gi,'90 minutes').replace(/\b(?:an|a) hour\b/gi,'1 hour').replace(/\bhalf (?:a )?lit(?:re|er)\b/gi,'500 ml').replace(/\b(?:a|one) (litre|liter)\b/gi,'1 litre')
+ .replace(new RegExp('\\b'+part+'(?:(?:[ -]+(?:and )?)'+part+')*(?=\\s+'+unit+'\\b|$|\\s+(?:for|on|to)\\b)','gi'),phrase=>{
+ let sum=0,n=0,prev=-1;
+ for(const w of phrase.toLowerCase().split(/[ -]+/)){
+ if(w==='and')continue;
+ if(w==='hundred'){if(n<1||n>9)return phrase;n*=100;prev=-1}
+ else if(w==='thousand'||w==='lakh'){if(!n)return phrase;sum+=n*(w==='lakh'?100000:1000);n=0;prev=-1}
+ else{const v=values.get(w);if(prev>=0&&(prev<20||v>9))return phrase;n+=v;prev=v}
+ }
+ return String(sum+n)
+ });
+}
+export function spokenEntry(input,date=dayKey()){
+ let raw=str(input).slice(0,1200).replace(/[.!]+$/,'').replace(/\s+/g,' ');
+ if(!raw||/\?|\b(?:didn't|didn’t|did not|don't|don’t|do not|never|haven't|haven’t|not|should|would have|might|maybe|if|how much|how many|last week|last month|yesterday morning before|ago)\b/i.test(raw))return null;
+ let q=raw.replace(/^(?:hey[, ]+)?(?:can you |could you |would you )?(?:please )?/i,'');
+ const task=/^(?:remind me to|(?:add|create|schedule|log) (?:a )?task\b|task:)/i.test(q);
+ const dated=q.match(/\b(?:today|yesterday|tomorrow)\b/gi)||[];
+ if(dated.length>1||(!task&&/\b(?:tomorrow|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(q))||/\d[/-]\d/.test(q))return null;
+ if(dated.length){date=shiftDay(date,({yesterday:-1,today:0,tomorrow:1})[dated[0].toLowerCase()]);q=q.replace(/\b(?:today|yesterday|tomorrow)\b,?/i,' ').replace(/\s+/g,' ').trim()}
+ const make=(kind,fields)=>({kind,record:{id:uid(),date,...fields}});
+ if(task){
+ let title=q.replace(/^(?:remind me to|(?:add|create|schedule|log) (?:a )?task(?: to)?|task)\s*:?\s*/i,'');
+ let time='';title=title.replace(/\s+(?:at )?(1[0-2]|[1-9])(?::([0-5]\d))?\s*([ap])\.?m\.?$/i,(_,h,m,a)=>{time=String(+h%12+(a.toLowerCase()==='p'?12:0)).padStart(2,'0')+':'+(m||'00');return ''});
+ return title?make('tasks',{title,time,category:'Personal',priority:'Medium',status:'todo',minutes:25}):null
+ }
+ q=q.replace(/^(?:(?:log|record|add|track) (?:my |an? )?|i(?: have|'ve|’ve)? )+/i,'').replace(/^(?:just |already )/i,'').replace(/^(?:my )?(?:expense|water|weight|sleep|study|workout|meal)\s*:\s*/i,x=>x.replace(':',' ')).trim();
+ if(/\b(?:and|then) (?:i )?(?:ate|spent|drank|paid|studied|worked out|slept|walked|had|logged)\b/i.test(q))return {hint:'Please send one entry at a time so I can fill each tracker accurately.'};
+ q=q.replace(/^for (breakfast|lunch|dinner|snacks?),? (?:i )?(?:had|ate) (.+)$/i,'ate $2 for $1').replace(/^payed\b/i,'paid').replace(/^had (?:a )?sleep (?:of )?/i,'slept ');
+ const meal=q.match(/^(?:ate|had|eaten|consumed|meal|food|eating|breakfast|lunch|dinner|snack)\b/i);
+ if(meal&&(!/^had\b/i.test(q)||/\b(breakfast|lunch|dinner|snacks?|rice|dal|dosa[s]?|idli[s]?|poha|upma|paneer|tea|coffee|chapati[s]?|roti[s]?|pizza|salad|oats)\b/i.test(q))&&!/\b(?:water|ml|litres?|liters?|rupees?|hours?|minutes?|sleep|workout)\b|₹/i.test(q)){
+ const slot=q.match(/\b(breakfast|lunch|dinner|snacks?)\b/i)?.[1]?.toLowerCase().replace(/snacks/,'snack');
+ const name=q.replace(/^(?:ate|had|eaten|consumed|meal|food|eating)\s*:?\s*/i,'').replace(/^(?:for )?(?:my )?(?:breakfast|lunch|dinner|snacks?)\b\s*(?:was |is |of |: |, )?/i,'').replace(/\s+(?:for|as|at|in) (?:my )?(?:breakfast|lunch|dinner|snacks?)$/i,'').trim();
+ if(name)return make('meals',{name,meal:slot?slot[0].toUpperCase()+slot.slice(1):'Other',status:'Logged',notes:''})
+ }
+ const t=spokenNumbers(q).replace(/(\d),(?=\d{2,3}\b)/g,'$1').replace(/\b(\d+) point (\d+)\b/g,'$1.$2');
+ if(/^(?:spent|paid|expense|purchased|bought|received|earned|income|salary credited)\b/i.test(t)){
+ if(/\b(?:dollars?|euros?|pounds?|usd|eur|gbp)\b|[$€£]/i.test(t))return {hint:'Enter one amount in rupees.'};
+ const nums=t.match(/\d+(?:\.\d+)?/g)||[];
+ if(nums.length!==1||/[-+%]|\d,\d|\d+\.\d{3}|\d+\s*(?:lakh|thousand|hundred|k|dollars?)\b/i.test(t)||!+nums[0]||+nums[0]>1e8)return {hint:'Please give one rupee amount and a description, like “I paid ₹150 for lunch”.'};
+ const type=/^(received|earned|income|salary credited)/i.test(t)?'income':'expense';
+ const description=t.replace(/^(spent|paid|expense|purchased|bought|received|earned|income)\b\s*/i,'').replace(/(?:₹|rs\.?|inr|rupees?)?\s*\d+(?:\.\d+)?\s*(?:rupees?|inr|rs\.?|bucks)?/i,' ').replace(/^\s*[: ,]*(?:on |for |to |from )?|\s+(?:for|of|at|worth)\s*$/gi,'').trim();
+ const category=type==='income'?'Income':/\b(?:petrol|diesel|fuel)\b/i.test(description)?'Fuel':/\b(?:lunch|breakfast|dinner|food|tea|coffee|snacks?|swiggy|zomato|dosa)\b/i.test(description)?'Food':/\b(?:uber|ola|metro|cab|bus|auto)\b/i.test(description)?'Transport':'Other';
+ return make('transactions',{type,description:description||type,category,amount:paise(nums[0]),account:''})
+ }
+ let m;
+ if(/^(?:drank|drink|had|water|hydration|consumed|finished|\d+(?:\.\d+)?\s*(?:ml|l|litres?|liters?))\b/i.test(t)&&/\bwater\b|^hydration|^drank [\d.]+\s*(?:ml|l|litres?|liters?)$|^\d+\s*ml$/i.test(t)){
+ m=t.match(/(\d+(?:\.\d+)?)\s*(ml|milliliters?|millilitres?|l|litres?|liters?)\b/i);
+ const ml=m?Math.round(+m[1]*(/^l/i.test(m[2])?1000:1)):0;
+ return ml>0&&ml<=5000&&t.match(/\d+(?:\.\d+)?/g)?.length===1&&!/-\d/.test(t)?make('hydration',{ml,notes:''}):{hint:'How much water? Include the unit, like “I drank 500 ml of water”.'}
+ }
+ if((m=t.match(/^(?:my weight(?: is| was)?|weigh(?:ed)?(?: in at)?|weight(?: is)?)\s+(\d+(?:\.\d{1,2})?)\s*(?:kg|kgs|kilograms?)?$/i))&&+m[1]>=1&&+m[1]<=500)return make('weights',{kg:+m[1],notes:''});
+ if((m=t.match(/^(?:walked |did |completed |steps )?(\d+)\s*(?:steps?)?$/i))&&/steps/i.test(t)&&+m[1]<=200000)return make('deviceLogs',{steps:+m[1],source:'Manual'});
+ const action=t.match(/^(studied|study|learned|learnt|practiced|worked out|workout|gym|trained|walked|ran|cycled|slept|sleep|did (?:a )?workout|went to (?:the )?gym)\b/i);
+ if(action){
+ const rest=t.slice(action[0].length).trim();
+ const duration=rest.match(/\b(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b(?: (?:and )?(\d+)\s*(?:minutes?|mins?|m)\b)?/i);
+ if(!duration&&/^(?:study|sleep|gym|workout)$/i.test(action[0])&&!/\d/.test(rest))return null;
+ if(!duration||/-\d/.test(rest))return {hint:'Include a duration, like “I studied AWS for 30 minutes” or “I slept 7 hours”.'};
+ const minutes=Math.round(+duration[1]*(/^h/i.test(duration[2])?60:1)+Number(duration[3]||0));
+ const detail=rest.replace(duration[0],' ').replace(/\s+/g,' ').trim().replace(/^(?:for|on|of)\s+|(?:^|\s)(?:for|on|of)$/gi,'').trim();
+ if(minutes<1||minutes>1440||/\d+\s*(?:hours?|minutes?|mins?|hrs?)\b/i.test(detail))return {hint:'Please give one duration within a day.'};
+ if(/^sle/i.test(action[0]))return make('wellbeing',{sleepHours:Math.round(minutes/6)/10});
+ if(/^(stud|learn|pract)/i.test(action[0]))return make('study',{minutes,topic:detail||'Study session',evidence:''});
+ return make('workouts',{minutes,name:detail||action[0],notes:''});
+ }
+ return null;
 }

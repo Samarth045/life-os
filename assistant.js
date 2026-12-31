@@ -1,4 +1,4 @@
-import {dayKey,shiftDay,validDate,uid,rupees} from './core.js?v=21.1';
+import {dayKey,shiftDay,validDate,uid,rupees} from './core.js?v=21.2';
 export const LIFE_MODEL='Qwen2.5-1.5B-Instruct-q4f32_1-MLC';
 export const ROUTES=['today','plan','insights','learn','health','money','care','ai','life','studio','vault','more'];
 export function routeIntent(q){return /\b(analy[sz]e|analysis|review|trends?|compare|progress|audit|briefing)\b/i.test(q)?'analysis':/\b(explain|handbook|what is|how does|define)\b/i.test(q)?'knowledge':'assistant'}
